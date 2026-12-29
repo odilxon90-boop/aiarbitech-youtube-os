@@ -23,8 +23,8 @@ describe('Global API backend client', () => {
       .mockResolvedValueOnce(new Response('', { status: 503 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true })));
     const client = new GlobalApiClient({
-      baseURL: 'https://api.ecosystem.aiarbitech.com/',
-      apiKey: 'api-key',
+      baseURL: 'https://api.test/',
+      apiKey: 'synthetic-fixture-key', fixtureOnly: true,
       retries: 1,
       fetchImpl,
     });
@@ -32,14 +32,14 @@ describe('Global API backend client', () => {
     await expect(client.get<{ ok: boolean }>('/health')).resolves.toEqual({ ok: true });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     const { url, init } = requestDetails(fetchImpl);
-    expect(url).toBe('https://api.ecosystem.aiarbitech.com/health');
-    expect(init.headers).toMatchObject({ 'X-API-Key': 'api-key' });
+    expect(url).toBe('https://api.test/health');
+    expect(init.headers).toMatchObject({ 'X-API-Key': 'synthetic-fixture-key' });
   });
 
   it('throws a non-retryable API error', async () => {
     const client = new GlobalApiClient({
-      baseURL: 'https://api.ecosystem.aiarbitech.com',
-      apiKey: 'api-key',
+      baseURL: 'https://api.test',
+      apiKey: 'synthetic-fixture-key', fixtureOnly: true,
       fetchImpl: vi.fn(async () => new Response('', { status: 400 })),
     });
 
@@ -51,7 +51,7 @@ describe('Global API backend client', () => {
 
   it('maps all identity service operations', async () => {
     const fetchImpl = createFetch({ accessToken: 'access', refreshToken: 'refresh' });
-    const api = new GlobalAuthApi(new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'key', fetchImpl }));
+    const api = new GlobalAuthApi(new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'synthetic-fixture-key', fixtureOnly: true, fetchImpl }));
 
     await api.login('user@example.com', 'password');
     expect(requestDetails(fetchImpl)).toMatchObject({ url: 'https://api.test/identity/auth/login' });
@@ -65,7 +65,7 @@ describe('Global API backend client', () => {
 
   it('maps all wallet service operations', async () => {
     const fetchImpl = createFetch();
-    const api = new GlobalWalletApi(new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'key', fetchImpl }));
+    const api = new GlobalWalletApi(new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'synthetic-fixture-key', fixtureOnly: true, fetchImpl }));
 
     await api.getBalance('user 1');
     expect(requestDetails(fetchImpl)).toMatchObject({ url: 'https://api.test/wallets/user%201/balance' });
@@ -79,7 +79,7 @@ describe('Global API backend client', () => {
 
   it('maps all payment service operations', async () => {
     const fetchImpl = createFetch();
-    const api = new GlobalPaymentApi(new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'key', fetchImpl }));
+    const api = new GlobalPaymentApi(new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'synthetic-fixture-key', fixtureOnly: true, fetchImpl }));
 
     await api.createPayment('user-1', 12, 'USD', 'card');
     expect(requestDetails(fetchImpl).init.body).toBe('{"userId":"user-1","amount":12,"currency":"USD","method":"card"}');
@@ -92,7 +92,7 @@ describe('Global API backend client', () => {
   it('maps all notification service operations', async () => {
     const fetchImpl = createFetch();
     const api = new GlobalNotificationApi(
-      new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'key', fetchImpl }),
+      new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'synthetic-fixture-key', fixtureOnly: true, fetchImpl }),
     );
 
     await api.sendEmail('to@example.com', 'Subject', 'Body');
@@ -105,7 +105,7 @@ describe('Global API backend client', () => {
 
   it('maps all audit service operations', async () => {
     const fetchImpl = createFetch();
-    const api = new GlobalAuditApi(new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'key', fetchImpl }));
+    const api = new GlobalAuditApi(new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'synthetic-fixture-key', fixtureOnly: true, fetchImpl }));
 
     await api.log('user-1', 'READ', 'video', 'video-1');
     expect(requestDetails(fetchImpl).init.body).toBe('{"userId":"user-1","action":"READ","resource":"video","resourceId":"video-1"}');

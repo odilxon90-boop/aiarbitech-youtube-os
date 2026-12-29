@@ -1,0 +1,7 @@
+# Bounded context — legacy global API client partial review
+
+The authoritative Core integration adapter remains fail-closed, with placeholders and no external network flow. The old independent GlobalApiClient wrappers were not mounted in the runtime, but any new caller could previously provide a URL and key and invoke identity, wallet, payment, notification and audit endpoints. They also retried mutations on transient errors (including debit/refund). This violated the intended separation and safe failure policy.
+
+The legacy client now rejects all ordinary runtime construction. Only explicit fixture mode, a reserved HTTPS api.test origin, a dummy fixture key and an injected non-global fetch implementation are accepted. Paths cannot escape the reserved origin, redirects are disallowed, and timeout/retry config is bounded. GET-only retry, with non-retryable mutation errors, prevents implicit duplicate writes even during synthetic tests. No real external request, financial action, credentials or contact has been performed.
+
+Four Node 24 tests exercise the actual dependency-free client and all five wrapper classes with synthetic injected transport; they verify fail-closed real URL/credentials, reserved paths and headers, no write retry, bounded options/path rejection. Existing Vitest fixture tests were updated for the new explicit mode; full Fastify/Vitest and frontend build remain pending after dependency restore failure. This supports targeted partial evidence for bounded context, not real Core API compatibility or production certification.
