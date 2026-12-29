@@ -1,0 +1,78 @@
+{
+  "fixtureKind": "OFFLINE_SYNTHETIC_CANDIDATE",
+  "compatibility": "NOT_VERIFIED",
+  "source": {
+    "repository": "odilxon90-boop/aiarbitech-global-ecosystem",
+    "commit": "ba1d584197ac6ac95b9da5292ada3cdd9db18dd6",
+    "sdkBlob": "810743c4cbb061d7d7bc6284f219a0082c8f49a4c",
+    "sdkTestsBlob": "16bcf903d31c7aca46397f8ca6ad00c221ddf441"
+  },
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/service/health/check",
+    "headers": {
+      "content-type": "application/json",
+      "x-correlation-id": "67d94573-718c-43c2-aadc-96ed1b3e29ad"
+    },
+    "body": {
+      "platformKey": "SYNTHETIC_YOUTUBE_OS_FIXTURE",
+      "contractVersion": "v1",
+      "correlationId": "67d94573-718c-43c2-aadc-96ed1b3e29ad",
+      "requestId": "6ed9d52d-8986-48ef-8b62-cac9c3f88f88",
+      "timeoutMs": 1000
+    }
+  },
+  "expectedContractRevision": "1.0.0",
+  "responses": [
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "x-correlation-id": "67d94573-718c-43c2-aadc-96ed1b3e29ad"
+      },
+      "body": {
+        "data": {
+          "status": "ready",
+          "platformKey": "SYNTHETIC_YOUTUBE_OS_FIXTURE",
+          "capability": "health.check",
+          "syntheticOnly": true,
+          "externalIntegrationVerified": false,
+          "enterpriseRegistrationVerified": false
+        },
+        "meta": {
+          "contractVersion": "v1",
+          "contractRevision": "1.0.0",
+          "correlationId": "67d94573-718c-43c2-aadc-96ed1b3e29ad",
+          "requestId": "6ed9d52d-8986-48ef-8b62-cac9c3f88f88",
+          "timeoutMs": 1000,
+          "idempotencyApplied": false
+        }
+      }
+    },
+    {
+      "status": 503,
+      "headers": {
+        "content-type": "application/json",
+        "x-correlation-id": "67d94573-718c-43c2-aadc-96ed1b3e29ad"
+      },
+      "body": {
+        "data": {
+          "status": "not_ready",
+          "platformKey": "SYNTHETIC_YOUTUBE_OS_FIXTURE",
+          "capability": "health.check",
+          "syntheticOnly": true,
+          "externalIntegrationVerified": false,
+          "enterpriseRegistrationVerified": false
+        },
+        "meta": {
+          "contractVersion": "v1",
+          "contractRevision": "1.0.0",
+          "correlationId": "67d94573-718c-43c2-aadc-96ed1b3e29ad",
+          "requestId": "6ed9d52d-8986-48ef-8b62-cac9c3f88f88",
+          "timeoutMs": 500,
+          "idempotencyApplied": false
+        }
+      }
+    }
+  ]
+}
