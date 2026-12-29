@@ -5,7 +5,8 @@ import { MusicService } from './music-service.js';
 
 export function registerMusicRoutes(
   app: FastifyInstance,
-  controller = new MusicController(new MusicService()),
+  enableMockFixtures = false,
+  controller = new MusicController(new MusicService(),enableMockFixtures),
 ): void {
   app.get<{ Querystring: { genre?: string } }>('/api/v1/music', async (request) =>
     successResponse(controller.browse(request), request.correlationId),

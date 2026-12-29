@@ -1,3 +1,4 @@
+import { PlatformError } from '../shared/errors.js';
 interface TrendPoint {
   date: string;
   value: number;
@@ -76,17 +77,18 @@ export class GenreService {
     return { count: items.length, items };
   }
 
-  getLegacyRecommendations(channelId: string): { channelId: string; recommendations: RecommendedGenre[]; generatedAt: string; cacheHit: boolean } {
-    const cacheKey = channelId.toLowerCase();
+  getLegacyRecommendations(ownerId: string, channelId: string): { channelId: string; recommendations: RecommendedGenre[]; generatedAt: string; cacheHit: boolean } {
+    const cacheKey = JSON.stringify([ownerId,channelId]);
     const cached = this.recommendationCache.get(cacheKey);
     if (cached) {
-      return { ...cached, cacheHit: true };
+      return structuredClone({ ...cached, cacheHit: true });
     }
 
     const recommendations = this.getRecommendations().items;
     const result = { channelId, recommendations, generatedAt: new Date().toISOString() };
+    if(this.recommendationCache.size>=1000)throw new PlatformError(409,'GENRE_FIXTURE_LIMIT','Mock genre cache capacity reached.');
     this.recommendationCache.set(cacheKey, result);
-    return { ...result, cacheHit: false };
+    return structuredClone({ ...result, cacheHit: false });
   }
 
   getPopularity(): { genres: PopularityGenre[] } {

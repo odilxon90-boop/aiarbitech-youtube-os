@@ -20,11 +20,13 @@ const chatSendSchema = z.object({
  * AI Assistant chat routes. Authenticated and permission-checked. Returns
  * structured JSON via the shared API envelope.
  */
-export function registerAssistantRoutes(app: FastifyInstance, service: AssistantService): void {
+export function registerAssistantRoutes(app: FastifyInstance, service: AssistantService, enableMockFixtures = false): void {
   const controller = createAssistantController(service);
+  const assertAvailable=()=>{if(!enableMockFixtures)throw new PlatformError(503,'ASSISTANT_UNAVAILABLE','Authorized Creator AI Assistant is not connected.',true);};
 
   app.post('/api/v1/ai/chat/send', async (request) => {
     const principal = requirePermission(request, AI_CHAT_PERMISSION);
+    assertAvailable();
     const parsed = chatSendSchema.safeParse(request.body);
     if (!parsed.success) {
       throw new PlatformError(400, 'VALIDATION_ERROR', 'Invalid chat payload.');
@@ -35,11 +37,14 @@ export function registerAssistantRoutes(app: FastifyInstance, service: Assistant
       ...result,
       message: `Mock AI response: ${prompt}`,
       model: 'mock-ai-director-v1',
+      mockOnly: true,
+      actualActionPerformed: false,
     }, request.correlationId);
   });
 
   app.get('/api/v1/ai/chat/history', async (request) => {
     const principal = requirePermission(request, AI_CHAT_PERMISSION);
+    assertAvailable();
     return successResponse(
       { sessions: controller.history(principal.subject) },
       request.correlationId,
@@ -48,6 +53,7 @@ export function registerAssistantRoutes(app: FastifyInstance, service: Assistant
 
   app.get<{ Params: { sessionId: string } }>('/api/v1/ai/chat/:sessionId', async (request) => {
     const principal = requirePermission(request, AI_CHAT_PERMISSION);
+    assertAvailable();
     const session = controller.session(principal.subject, request.params.sessionId);
     return successResponse({ session }, request.correlationId);
   });

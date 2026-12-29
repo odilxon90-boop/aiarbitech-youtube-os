@@ -104,7 +104,7 @@ export class QualityService {
 
   getChecklist(videoId: string): ReadonlyArray<QualityChecklistItem> {
     const result = this.getReadiness(videoId);
-    if (result.status === 'PASS') return checklist;
+    if (result.status === 'PASS') return structuredClone(checklist);
     if (result.status === 'REVIEW') {
       return checklist.map((item) =>
         item.id === 'pacing' ? { ...item, status: 'FAIL', detail: 'Retention requires editorial review.' } : item,
@@ -118,9 +118,9 @@ export class QualityService {
   }
 
   private requireVideo<T>(records: Readonly<Record<string, T>>, videoId: string): T {
-    const result = records[videoId];
+    const result = Object.hasOwn(records,videoId) ? records[videoId] : undefined;
     if (!result) throw new PlatformError(404, 'VIDEO_NOT_FOUND', `Video ${videoId} was not found.`);
-    return result;
+    return structuredClone(result);
   }
 }
 import { PlatformError } from '../shared/errors.js';

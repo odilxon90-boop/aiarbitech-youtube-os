@@ -1,22 +1,22 @@
 # Frozen 23-gap review coverage — 2026-12-29
 
-All 23 historical gap identities have a repository inventory. A tighter measure, targeted verified partial evidence, currently covers 13/23 (57%). The other 10 remain inventoried, with general baseline component tests but not this targeted functional/ownership review. None is called production complete. This is not a measure of production readiness.
+All 23 historical gap identities have a repository inventory. A tighter measure, targeted verified partial evidence, currently covers 17/23 (74%). The other 6 remain inventoried, with general baseline component tests but not this targeted functional/ownership review. None is called production complete. This is not a measure of production readiness.
 
 | Gap | Requirement | Targeted review evidence |
 |---|---|---|
 | 1 | Bounded Context | Inventory, targeted review open |
 | 2 | API contract | Inventory, actual Core binding open |
 | 3 | Creator Dashboard | Partial: non-test fixture metrics fail closed after auth; real data pending |
-| 4 | Creator AI Assistant | Inventory, targeted review open |
+| 4 | Creator AI Assistant | Partial: authenticated test-only owner sessions; real AI execution unavailable |
 | 5 | Creator Analytics Center | Partial: non-test fixtures unavailable and unknown channel/range rejected |
 | 6 | Creator Goal Center | Partial: verified owner-scoped goal mutations/readback |
 | 7 | Creator Workflow Center | Partial: verified scoped workflow starts, reads, history |
 | 8 | Creator Memory Center | Partial: verified owner state and app separation |
 | 9 | Creator Intelligence Center | Partial: non-test synthetic creator judgments blocked |
-| 10 | AI Music Studio | Inventory, targeted review open |
+| 10 | AI Music Studio | Partial: no real license or media claims outside verified provider |
 | 11 | AI Video Studio | Partial: owner-isolated template preview, no real rendering |
-| 12 | AI Music Genre Recommendation | Inventory, targeted review open |
-| 13 | AI Video Quality Gate | Inventory, targeted functional review open |
+| 12 | AI Music Genre Recommendation | Partial: fixture-only owner and exact-channel cache isolation |
+| 13 | AI Video Quality Gate | Partial: test-only results; unknown IDs and false production PASS blocked |
 | 14 | President Panel | Inventory, targeted role/data review open |
 | 15 | Heir Panel | Inventory, targeted role/data review open |
 | 16 | Admin Panel | Inventory, targeted role/data review open |
@@ -28,4 +28,4 @@ All 23 historical gap identities have a repository inventory. A tighter measure,
 | 22 | Creator Success Score | Partial: non-test synthetic success scores blocked |
 | 23 | Creator Twin | Partial: owner/app-isolated test-only state, no real autonomy |
 
-Evidence: [security](2026-12-29-security-conformance.md), [workflow and video](2026-12-29-workflow-video-isolation.md), [cache](2026-12-29-cache-isolation.md), [prompt registry](2026-12-29-prompt-registry-isolation.md), [creator data](2026-12-29-creator-metrics-boundaries.md), [personalization](2026-12-29-personalization-boundaries.md). Shared API cache hardening benefits all modules, but is not counted as complete review of all 23. No live channel, MCN, AI media, billing, or settlement activation; see [MCN readiness](../MCN_REVENUE_MODEL_READINESS.md).
+Evidence: [security](2026-12-29-security-conformance.md), [workflow and video](2026-12-29-workflow-video-isolation.md), [cache](2026-12-29-cache-isolation.md), [prompt registry](2026-12-29-prompt-registry-isolation.md), [creator data](2026-12-29-creator-metrics-boundaries.md), [personalization](2026-12-29-personalization-boundaries.md), [creative execution](2026-12-29-creative-execution-boundaries.md). Shared API cache hardening benefits all modules, but is not counted as complete review of all 23. No live channel, MCN, AI media, billing, or settlement activation; see [MCN readiness](../MCN_REVENUE_MODEL_READINESS.md).
