@@ -96,7 +96,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await initializeRedis();
     }
     await cacheWarming.warmOnStartup();
-    cacheWarmingScheduler.start();
+    if (config.NODE_ENV === 'test' && config.CACHE_WARMING_ENABLED) cacheWarmingScheduler.start();
   });
   app.addHook('onClose', async () => {
     cacheWarmingScheduler.stop();
@@ -139,7 +139,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerYouTubeRoutes(app, config.NODE_ENV === 'test');
   app.get('/health', async () => ({ status: 'ok' }));
   app.get('/api/health', async () => ({ status: 'ok' }));
-  registerMonitoringHealthRoutes(app, metrics, cacheWarming);
+  registerMonitoringHealthRoutes(app, metrics, cacheWarming, config.NODE_ENV === 'test');
 
   return app;
 }

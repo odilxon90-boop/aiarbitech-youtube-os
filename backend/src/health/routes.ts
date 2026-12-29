@@ -25,17 +25,25 @@ export function registerHealthRoutes(app: FastifyInstance, config: EnvironmentCo
     ),
   );
 
-  app.get('/api/v1/health/ready', async (request) =>
-    successResponse(
+  app.get('/api/v1/health/ready', async (request, reply) => {
+    const mockOnly = config.NODE_ENV === 'test';
+    // There is no mounted, verified database/session durability readiness
+    // probe. Configuration presence alone does not prove service readiness.
+    if (!mockOnly) reply.code(503);
+    return successResponse(
       {
-        status: 'READY',
+        status: mockOnly ? 'READY' : 'NOT_READY',
+        readinessScope: mockOnly ? 'FOUNDATION_TEST_ONLY' : 'DEPENDENCIES_UNVERIFIED',
+        mockOnly,
+        productionReady: false,
         checks: {
           environment: 'VALID',
-          platformManifest: 'AVAILABLE',
+          database: 'NOT_VERIFIED',
+          platformManifest: 'NOT_VERIFIED',
           globalEcosystem: config.GLOBAL_ECOSYSTEM_BASE_URL ? 'NOT_VERIFIED' : 'NOT_CONFIGURED',
         },
       },
       request.correlationId,
-    ),
-  );
+    );
+  });
 }

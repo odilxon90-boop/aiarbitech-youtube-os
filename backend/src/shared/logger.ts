@@ -50,10 +50,17 @@ export class NoopLogger implements PlatformLogger {
   error(): void {}
 }
 
+// Use route declaration templates, never raw URL, OAuth query data,
+// dynamic user identifiers or unmatched paths.
+export function safeRoutePath(request: FastifyRequest): string {
+  const template = request.routeOptions?.url;
+  return typeof template === 'string' && template.length > 0 && template.length <= 256 ? template : '[unmatched]';
+}
+
 export function requestLogContext(request: FastifyRequest): Readonly<Record<string, unknown>> {
   return {
     correlationId: request.correlationId,
     method: request.method,
-    path: request.url,
+    path: safeRoutePath(request),
   };
 }

@@ -10,7 +10,8 @@ export interface CacheWarmingConfig {
 
 export function getCacheWarmingConfig(config: EnvironmentConfig): CacheWarmingConfig {
   return {
-    enabled: config.CACHE_WARMING_ENABLED,
+    // Existing warmer writes synthetic dashboard/channel/user payloads.
+    enabled: config.NODE_ENV === 'test' && config.CACHE_WARMING_ENABLED,
     intervalSeconds: config.CACHE_WARMING_INTERVAL_SECONDS,
     maxItems: config.CACHE_WARMING_MAX_ITEMS,
     retryAttempts: config.CACHE_WARMING_RETRY_ATTEMPTS,

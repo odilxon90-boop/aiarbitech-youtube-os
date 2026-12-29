@@ -38,6 +38,7 @@ describe('foundation routes', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().data).toMatchObject({
       status: 'READY',
+      readinessScope: 'FOUNDATION_TEST_ONLY', productionReady: false,
       checks: { globalEcosystem: 'NOT_CONFIGURED' },
     });
   });
