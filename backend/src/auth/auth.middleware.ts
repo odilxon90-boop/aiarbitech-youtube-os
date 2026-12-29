@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { JwtClaims, JwtService } from './jwt.service.js';
-import { PlatformError } from '../shared/errors.js';
+import { PlatformError } from '../shared/platform-error.js';
 import { resolvePrincipal } from '../shared/auth.js';
 
 export function registerJwtAuthentication(

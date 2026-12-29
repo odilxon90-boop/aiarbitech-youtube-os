@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { PlatformError } from '../shared/platform-error.js';
 export type SyncStatus = 'ACTIVE' | 'IDLE' | 'ERROR' | 'DISCONNECTED';
 export type ConflictResolution = 'UNRESOLVED' | 'ACCEPT_LOCAL' | 'ACCEPT_GLOBAL' | 'MANUAL_OVERRIDE';
 
@@ -30,6 +32,8 @@ export interface ForceSyncResult {
   status: 'SUCCESS';
   syncedAt: string;
   detail: string;
+  mockOnly: true;
+  networkRequestPerformed: false;
 }
 
 const history: readonly SyncEvent[] = Array.from({ length: 20 }, (_, index) => ({
@@ -59,33 +63,27 @@ const models: readonly AIModelVersion[] = [
   { id: 'model-03', name: 'Global AI Core Safety', version: '2.8.0', scope: 'GLOBAL_AI_CORE', active: true, releasedAt: '2026-07-28T00:00:00.000Z' },
 ];
 
-const forceSyncResults: readonly Omit<ForceSyncResult, 'syncedAt'>[] = Array.from({ length: 5 }, (_, index) => ({
-  id: `force-sync-${index + 1}`,
-  status: 'SUCCESS',
-  detail: `Mock force sync ${index + 1} completed without external requests.`,
-}));
-
 export class AISyncService {
-  private forceSyncCount = 0;
+  private readonly conflicts=structuredClone(conflicts);
+  private readonly history=structuredClone([...history]);
 
   getStatus() {
-    return { status: 'ACTIVE' as SyncStatus, connectionHealth: 'HEALTHY', lastSynchronizedAt: history[0]!.timestamp, networkRequestPerformed: false };
+    return { status: 'ACTIVE' as SyncStatus, connectionHealth: 'HEALTHY', lastSynchronizedAt: this.history[0]!.timestamp, mockOnly: true, networkRequestPerformed: false };
   }
-  getHistory(): readonly SyncEvent[] { return history; }
+  getHistory(): readonly SyncEvent[] { return structuredClone(this.history); }
   forceSync(): ForceSyncResult {
-    this.forceSyncCount += 1;
-    const template = forceSyncResults[(this.forceSyncCount - 1) % forceSyncResults.length]!;
-    return {
-      ...template,
-      syncedAt: new Date().toISOString(),
-    };
+    const result:ForceSyncResult={id:'fixture-sync-'+randomUUID(),status:'SUCCESS',syncedAt:new Date().toISOString(),detail:'Synthetic only; no external synchronization or recommendation was executed.',mockOnly:true,networkRequestPerformed:false};
+    this.history.unshift({id:result.id,timestamp:result.syncedAt,status:result.status,detail:result.detail});
+    if(this.history.length>100)this.history.length=100;
+    return result;
   }
-  getConflicts(): readonly SyncConflict[] { return conflicts; }
+  getConflicts(): readonly SyncConflict[] { return structuredClone(this.conflicts); }
   resolveConflict(id: string, resolution: Exclude<ConflictResolution, 'UNRESOLVED'>): SyncConflict {
-    const conflict = conflicts.find((item) => item.id === id);
-    if (!conflict) throw new Error(`Conflict ${id} was not found.`);
+    if(!(["ACCEPT_LOCAL","ACCEPT_GLOBAL","MANUAL_OVERRIDE"] as const).includes(resolution))throw new PlatformError(400,"INVALID_SYNC_RESOLUTION","Unknown fixture conflict resolution.");
+    const conflict = this.conflicts.find((item) => item.id === id);
+    if (!conflict) throw new PlatformError(404,"SYNC_CONFLICT_NOT_FOUND","Conflict not found.");
     conflict.resolution = resolution;
-    return conflict;
+    return structuredClone(conflict);
   }
-  getModels(): readonly AIModelVersion[] { return models; }
+  getModels(): readonly AIModelVersion[] { return structuredClone(models); }
 }

@@ -1,5 +1,5 @@
 import type { FastifyRequest } from 'fastify';
-import { PlatformError } from '../shared/errors.js';
+import { PlatformError } from '../shared/platform-error.js';
 import { requireAuthenticated } from './auth.middleware.js';
 
 export function requirePermission(request: FastifyRequest, permission: string): void {

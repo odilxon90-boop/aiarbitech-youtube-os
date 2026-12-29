@@ -127,7 +127,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerCreatorRoutes(app);
   registerMonetizationRoutes(app);
   registerAdminRoutes(app, config.NODE_ENV === 'test');
-  registerAISyncRoutes(app);
+  registerAISyncRoutes(app, config.NODE_ENV === 'test');
   registerWorkflowRoutes(app, config.NODE_ENV === 'test');
   registerPromptRoutes(app, config.NODE_ENV === 'test');
   registerOnboardingRoutes(app, config.NODE_ENV === 'test');

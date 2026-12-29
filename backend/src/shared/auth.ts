@@ -1,5 +1,5 @@
 import type { FastifyRequest } from 'fastify';
-import { PlatformError } from './errors.js';
+import { PlatformError } from './platform-error.js';
 import type { JwtClaims } from '../auth/jwt.service.js';
 
 declare module 'fastify' {
