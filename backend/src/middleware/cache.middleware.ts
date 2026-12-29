@@ -1,21 +1,15 @@
 import type { FastifyInstance } from 'fastify';
 
-const CACHEABLE_PREFIXES = [
-  '/api/v1/platform/',
-  '/api/v1/quality/',
-  '/api/v1/success-score/',
-  '/api/v1/gateway/',
-  '/api/v1/prompts/performance',
-];
-
+/**
+ * API responses may contain identity-, permission-, or session-dependent data.
+ * Do not allow browser or intermediary reuse across logout, principal changes
+ * or permission revocation. Static frontend assets are outside this middleware.
+ */
 export function registerCacheMiddleware(app: FastifyInstance): void {
   app.addHook('onSend', async (request, reply, payload) => {
-    if (
-      request.method === 'GET' &&
-      reply.statusCode === 200 &&
-      CACHEABLE_PREFIXES.some((prefix) => request.url.startsWith(prefix))
-    ) {
-      reply.header('Cache-Control', 'private, max-age=60, stale-while-revalidate=30');
+    const path = request.url.split('?')[0] ?? '';
+    if (path === '/api' || path.startsWith('/api/')) {
+      reply.header('Cache-Control', 'no-store');
     }
     return payload;
   });

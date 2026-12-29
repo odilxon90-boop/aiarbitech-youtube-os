@@ -1,0 +1,16 @@
+# Independent MCN and creator revenue — planning checkpoint (2026-12-29)
+
+The owner prefers an independent MCN rather than paying another network commission. The intended commercial revenue share is 70% creator / 30% platform, subject to explicit creator agreements and accounting rules. It is separate from the withdrawn subscription tariff policy and any affiliate/referral compensation. The prior 50/50 sandbox example is not the commercial policy and is not evidence of real money.
+
+## Official eligibility and next steps
+
+- YouTube's [MCN overview](https://support.google.com/youtube/answer/2737059) describes the network model with channel revenue flowing through the MCN AdSense for YouTube account. An ordinary individual AdSense account cannot serve as a substitute.
+- Its [CSP intake](https://support.google.com/youtube/contact/partner_intake_form?hl=en) accepts Uzbekistan as a company-country selection in the live form observed on 2026-12-29. This does not establish eligibility or approval. The form asks for the actual legal entity, website, representative, committed/current channel IDs, real business history and revenues, operational experience and creator value. YouTube aims to review applications in January and July; no timing or approval is guaranteed.
+- [Affiliate channel eligibility](https://support.google.com/youtube/answer/106934) requires prior acceptance into YPP; default affiliate invitation capacity is ten channels per 30 days. An approved higher limit is needed for large customer onboarding. The [official YPP country list](https://support.google.com/youtube/answer/7101720) includes UAE, not Uzbekistan, as observed. The MCN form's country dropdown does not override channel monetization restrictions.
+- The existing Uzbek company is the near-term entity; the owner intends to use genuine store profits to fund infrastructure and possible future UAE operations. A UAE company is not formed or approved. Google [payment-country requirements](https://support.google.com/adsense/answer/7164701) and [payments-profile policy](https://support.google.com/adsense/answer/2628816) must be followed; do not change country or payee details to bypass a restriction. Tax, bank, creator agreements and any regulated payout obligations must be independently verified.
+
+## Settlement boundary
+
+No real collection, settlement, withdrawal or MCN activation is implemented or authorized. Before a production settlement model, establish verified provider statements, consented creator agreements, eligible revenue definition and adjustment/tax/fees/refund treatment, account ownership, reproducible integer-minor-unit arithmetic, unique transaction identities, balanced reconciled ledger, approval, status and audit, and compliant payout provider. YouTube Analytics estimates are not settled balances. Do not debit an individual creator's AdSense. Without approved MCN, direct creator payments remain with the creator and any service fees must be separately agreed and lawfully invoiced. No application or external communication has been submitted.
+
+The global ecosystem remains the authoritative identity, contract, governance and financial infrastructure; YouTube OS must not create an independent live wallet.

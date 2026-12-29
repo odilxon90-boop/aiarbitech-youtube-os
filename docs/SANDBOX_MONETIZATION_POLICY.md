@@ -1,5 +1,7 @@
 # Sandbox Monetization Policy
 
+**Legacy sandbox illustration only.** It is not the owner’s intended commercial share; see [MCN revenue readiness](MCN_REVENUE_MODEL_READINESS.md) for the planned 70/30 model and approval gates.
+
 The Creator Wallet is a sandbox-only view of monetization data supplied through approved YouTube OS backend API or event contracts. It does not connect to Circle, retain provider credentials, access a Global Ecosystem database, or move real money.
 
 Eligible gross revenue is displayed using a 50/50 allocation: 50% for the creator and 50% for the platform. The backend remains authoritative for allocation, balance, compliance, and ledger state.
