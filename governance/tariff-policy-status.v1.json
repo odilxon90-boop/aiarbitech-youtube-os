@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0",
+  "platformId": "PLATFORM_YOUTUBE_OS",
+  "status": "WITHDRAWN",
+  "effectiveDate": "2026-12-29",
+  "activePlans": [],
+  "priceSchedule": null,
+  "channelLimits": null,
+  "dailyVideoLimits": null,
+  "subscriptionActivationEnabled": false,
+  "automaticBillingEnabled": false,
+  "annualDiscount": null,
+  "monetizationGracePeriod": null,
+  "replacementPolicyStatus": "NOT_APPROVED",
+  "sharedBillingContractPreserved": true
+}
