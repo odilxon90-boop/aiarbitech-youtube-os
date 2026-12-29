@@ -124,7 +124,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerVideoRoutes(app, config.NODE_ENV === 'test');
   registerMusicRoutes(app, config.NODE_ENV === 'test');
   registerGenreRoutes(app, config.NODE_ENV === 'test');
-  registerCreatorRoutes(app);
+  registerCreatorRoutes(app, config.NODE_ENV === 'test');
   registerMonetizationRoutes(app, config.NODE_ENV === 'test');
   registerAdminRoutes(app, config.NODE_ENV === 'test');
   registerAISyncRoutes(app, config.NODE_ENV === 'test');
@@ -135,7 +135,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerTwinRoutes(app, config.NODE_ENV === 'test');
   registerGatewayRoutes(app);
   registerPermissionRoutes(app);
-  registerJourneyRoutes(app);
+  registerJourneyRoutes(app, config.NODE_ENV === 'test');
   registerYouTubeRoutes(app, config.NODE_ENV === 'test');
   app.get('/health', async () => ({ status: 'ok' }));
   app.get('/api/health', async () => ({ status: 'ok' }));

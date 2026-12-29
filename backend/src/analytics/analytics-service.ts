@@ -1,4 +1,4 @@
-import { PlatformError } from '../shared/errors.js';
+import { PlatformError } from '../shared/platform-error.js';
 
 // Creator Analytics Center service. Mock data only: 30 days of history, 12 videos,
 // audience geography, and device breakdown. No real YouTube Analytics integration.
