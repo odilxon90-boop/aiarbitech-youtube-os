@@ -1,122 +1,68 @@
-import { PlatformError } from '../shared/errors.js';
-import { YouTubeRealClient, type YouTubeChannelMetadata, type YouTubeUploadInput, type YouTubeUploadResult, type YouTubeVideoSummary } from './youtube-real-client.js';
+import { randomUUID } from 'node:crypto';
+import { PlatformError } from '../shared/platform-error.js';
+import type { YouTubeChannelMetadata, YouTubeUploadInput, YouTubeVideoSummary } from './youtube-real-client.js';
 
-const fallbackChannels = new Map<string, YouTubeChannelMetadata>();
-const fallbackVideos = new Map<string, readonly YouTubeVideoSummary[]>();
-
-function fallbackChannel(channelId: string): YouTubeChannelMetadata {
-  const existing = fallbackChannels.get(channelId);
-  if (existing) return existing;
-  const created = {
-    channelId,
-    title: `Mock Channel ${channelId}`,
-    description: 'Fallback channel metadata used when YouTube Data API is unavailable.',
-    subscriberCount: 120_000,
-    viewCount: 8_400_000,
-    videoCount: 240,
-    uploadsPlaylistId: null,
-    thumbnailUrl: null,
-    fetchedAt: new Date().toISOString(),
-  };
-  fallbackChannels.set(channelId, created);
-  return created;
-}
-
-function fallbackVideoList(channelId: string): readonly YouTubeVideoSummary[] {
-  const existing = fallbackVideos.get(channelId);
-  if (existing) return existing;
-  const videos: readonly YouTubeVideoSummary[] = [
-    {
-      videoId: `${channelId}-video-1`,
-      title: 'Mock Creator Growth Playbook',
-      description: 'Fallback video list used when the YouTube Data API is unavailable.',
-      publishedAt: new Date().toISOString(),
-      viewCount: 45_000,
-      likeCount: 2_400,
-      commentCount: 180,
-      thumbnailUrl: null,
-    },
-  ];
-  fallbackVideos.set(channelId, videos);
-  return videos;
-}
+type FixtureMetadata = YouTubeChannelMetadata & { mockOnly: true; networkRequestPerformed: false };
+type FixtureVideo = YouTubeVideoSummary & { mockOnly: true; networkRequestPerformed: false };
 
 export class YouTubeService {
-  private readonly client: YouTubeRealClient;
-  private readonly configuration: {
-    apiKey: boolean;
-    oauthClient: boolean;
-    accessToken: boolean;
-    refreshToken: boolean;
-  };
-
-  constructor(source: NodeJS.ProcessEnv = process.env) {
-    const options: ConstructorParameters<typeof YouTubeRealClient>[0] = {};
-    if (source.YOUTUBE_API_KEY) options.apiKey = source.YOUTUBE_API_KEY;
-    if (source.YOUTUBE_CLIENT_ID) options.clientId = source.YOUTUBE_CLIENT_ID;
-    if (source.YOUTUBE_CLIENT_SECRET) options.clientSecret = source.YOUTUBE_CLIENT_SECRET;
-    if (source.YOUTUBE_ACCESS_TOKEN) options.accessToken = source.YOUTUBE_ACCESS_TOKEN;
-    if (source.YOUTUBE_REFRESH_TOKEN) options.refreshToken = source.YOUTUBE_REFRESH_TOKEN;
-    this.client = new YouTubeRealClient(options);
-    this.configuration = {
-      apiKey: Boolean(source.YOUTUBE_API_KEY),
-      oauthClient: Boolean(source.YOUTUBE_CLIENT_ID && source.YOUTUBE_CLIENT_SECRET),
-      accessToken: Boolean(source.YOUTUBE_ACCESS_TOKEN),
-      refreshToken: Boolean(source.YOUTUBE_REFRESH_TOKEN),
-    };
-  }
+  // The runtime has no verified per-creator OAuth channel binding yet. Credentials
+  // present in environment variables are not authorization to read or upload.
+  constructor(_source: NodeJS.ProcessEnv = process.env, private readonly mockOnly = false) {}
 
   status() {
-    const readConfigured = this.client.isConfiguredForRead();
-    const uploadConfigured =
-      this.configuration.accessToken ||
-      (this.configuration.oauthClient && this.configuration.refreshToken);
-    const mode = this.configuration.apiKey
-      ? 'API_KEY'
-      : uploadConfigured || this.configuration.oauthClient
-        ? 'OAUTH'
-        : 'MOCK_FALLBACK';
-
     return {
-      status: readConfigured ? 'CONFIGURED' : 'DEGRADED',
-      mode,
-      readConfigured,
-      uploadConfigured,
-      fallbackEnabled: true,
+      status: 'DEGRADED',
+      mode: this.mockOnly ? 'MOCK_FALLBACK' : 'NOT_VERIFIED',
+      readConfigured: false,
+      uploadConfigured: false,
+      fallbackEnabled: this.mockOnly,
+      mockOnly: this.mockOnly,
+      realUploadEnabled: false,
       checkedAt: new Date().toISOString(),
     };
   }
 
-  async getChannelMetadata(channelId: string): Promise<YouTubeChannelMetadata> {
-    try {
-      return await this.client.getChannelMetadata(channelId);
-    } catch {
-      return fallbackChannel(channelId);
+  private requireFixture(): void {
+    if (!this.mockOnly) throw new PlatformError(503, 'YOUTUBE_BINDING_NOT_VERIFIED', 'Verified creator-specific YouTube authorization is not available. No external request was performed.', true);
+  }
+
+  private checkChannel(channelId: string): void {
+    if (typeof channelId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(channelId)) {
+      throw new PlatformError(400, 'INVALID_YOUTUBE_CHANNEL', 'A bounded channel identifier is required.');
     }
   }
 
-  async listVideos(channelId: string, maxResults = 10): Promise<readonly YouTubeVideoSummary[]> {
-    try {
-      return await this.client.listVideos(channelId, maxResults);
-    } catch {
-      return fallbackVideoList(channelId).slice(0, maxResults);
-    }
+  async getChannelMetadata(channelId: string): Promise<FixtureMetadata> {
+    this.requireFixture(); this.checkChannel(channelId);
+    return {
+      channelId,
+      title: `Mock Channel ${channelId}`,
+      description: 'Synthetic channel fixture; not YouTube data.',
+      subscriberCount: 120000, viewCount: 8400000, videoCount: 240,
+      uploadsPlaylistId: null, thumbnailUrl: null, fetchedAt: new Date().toISOString(),
+      mockOnly: true, networkRequestPerformed: false,
+    };
   }
 
-  async uploadVideo(input: YouTubeUploadInput): Promise<YouTubeUploadResult> {
-    try {
-      return await this.client.uploadVideo(input);
-    } catch (error) {
-      if (error instanceof PlatformError && error.code !== 'YOUTUBE_OAUTH_NOT_CONFIGURED') {
-        throw error;
-      }
-      return {
-        channelId: input.channelId,
-        videoId: `${input.channelId}-mock-upload`,
-        uploadId: 'mock-upload',
-        title: input.title,
-        publishedAt: new Date().toISOString(),
-      };
+  async listVideos(channelId: string, maxResults = 10): Promise<readonly FixtureVideo[]> {
+    this.requireFixture(); this.checkChannel(channelId);
+    if (!Number.isInteger(maxResults) || maxResults < 1 || maxResults > 50) throw new PlatformError(400, 'INVALID_VIDEO_QUERY', 'maxResults must be between 1 and 50.');
+    const fixture: FixtureVideo = { videoId: `fixture-${channelId}-video-1`, title: 'Mock Creator Growth Playbook', description: 'Synthetic video fixture; not YouTube data.', publishedAt: '2026-01-01T00:00:00.000Z', viewCount: 45000, likeCount: 2400, commentCount: 180, thumbnailUrl: null, mockOnly: true, networkRequestPerformed: false };
+    return [fixture].slice(0, maxResults);
+  }
+
+  async uploadVideo(input: YouTubeUploadInput) {
+    this.requireFixture(); this.checkChannel(input.channelId);
+    if (input.privacyStatus !== undefined && input.privacyStatus !== 'private') {
+      throw new PlatformError(400, 'YOUTUBE_PRIVATE_PILOT_ONLY', 'Only a private pilot can be prepared.');
     }
+    return {
+      channelId: input.channelId, title: input.title,
+      state: 'DEMO_ONLY' as const, uploaded: false as const,
+      videoId: null, uploadId: null, publishedAt: null,
+      fixtureReceiptId: randomUUID(), privacyStatus: 'private' as const,
+      mockOnly: true as const, networkRequestPerformed: false as const,
+    };
   }
 }

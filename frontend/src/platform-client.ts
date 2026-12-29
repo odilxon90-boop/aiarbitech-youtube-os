@@ -26,10 +26,12 @@ export interface VideoPlan {
 
 export interface YouTubeStatus {
   status: 'CONFIGURED' | 'DEGRADED';
-  mode: 'API_KEY' | 'OAUTH' | 'MOCK_FALLBACK';
+  mode: 'API_KEY' | 'OAUTH' | 'MOCK_FALLBACK' | 'NOT_VERIFIED';
   readConfigured: boolean;
   uploadConfigured: boolean;
   fallbackEnabled: boolean;
+  mockOnly?: boolean;
+  realUploadEnabled?: boolean;
   checkedAt: string;
 }
 

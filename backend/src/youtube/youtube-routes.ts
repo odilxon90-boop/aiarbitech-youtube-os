@@ -3,7 +3,7 @@ import { successResponse } from '../contracts/api.js';
 import { YouTubeController } from './youtube-controller.js';
 import { YouTubeService } from './youtube-service.js';
 
-export function registerYouTubeRoutes(app: FastifyInstance, controller = new YouTubeController(new YouTubeService())): void {
+export function registerYouTubeRoutes(app: FastifyInstance, enableMockFixtures = false, controller = new YouTubeController(new YouTubeService({}, enableMockFixtures))): void {
   app.get('/api/v1/youtube/status', async (request) =>
     successResponse(controller.status(), request.correlationId),
   );

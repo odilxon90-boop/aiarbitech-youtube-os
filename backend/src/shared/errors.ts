@@ -3,17 +3,8 @@ import { ZodError } from 'zod';
 import type { ApiErrorResponse } from '../contracts/api.js';
 import type { PlatformLogger } from './logger.js';
 
-export class PlatformError extends Error {
-  constructor(
-    readonly statusCode: number,
-    readonly code: string,
-    message: string,
-    readonly retryable = false,
-  ) {
-    super(message);
-    this.name = 'PlatformError';
-  }
-}
+import { PlatformError } from './platform-error.js';
+export { PlatformError } from './platform-error.js';
 
 export function registerErrorHandler(app: FastifyInstance, logger: PlatformLogger): void {
   app.setErrorHandler((error, request, reply) => {

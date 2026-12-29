@@ -3,6 +3,7 @@ import { buildApp, NoopLogger } from '../app/server.js';
 import { loadEnvironment } from '../config/environment.js';
 import { YouTubeRealClient } from '../youtube/youtube-real-client.js';
 import { YouTubeService } from '../youtube/youtube-service.js';
+import { JwtService } from '../auth/jwt.service.js';
 
 const config = loadEnvironment({ NODE_ENV: 'test', DATABASE_URL: 'postgresql://localhost:5432/youtube_os' });
 const apps: Awaited<ReturnType<typeof buildApp>>[] = [];
@@ -29,9 +30,10 @@ describe('YouTube API integration', () => {
     });
 
     expect(new YouTubeService({ YOUTUBE_API_KEY: 'secret-key' }).status()).toMatchObject({
-      status: 'CONFIGURED',
-      mode: 'API_KEY',
-      readConfigured: true,
+      status: 'DEGRADED',
+      mode: 'NOT_VERIFIED',
+      readConfigured: false,
+      realUploadEnabled: false,
     });
     expect(JSON.stringify(new YouTubeService({ YOUTUBE_API_KEY: 'secret-key' }).status())).not.toContain('secret-key');
   });
@@ -60,8 +62,20 @@ describe('YouTube API integration', () => {
       },
     });
     expect(upload.statusCode).toBe(200);
-    expect(upload.json().data).toMatchObject({ channelId: 'channel-01', title: 'Demo upload' });
+    expect(upload.json().data).toMatchObject({ channelId: 'channel-01', title: 'Demo upload', state: 'DEMO_ONLY', uploaded: false, videoId: null, publishedAt: null, mockOnly: true, networkRequestPerformed: false });
   });
+
+
+  it('blocks authenticated non-test reads and upload before any external operation', async () => {
+    const secret='synthetic-youtube-upload-boundary-secret';
+    const production=loadEnvironment({NODE_ENV:'production',DATABASE_URL:'postgresql://localhost:5432/youtube_os',JWT_SECRET:secret,AUTH_BOOTSTRAP_ADMIN_PASSWORD:'synthetic-admin-password'});
+    const app=await buildApp({config:production,logger:new NoopLogger()});apps.push(app);
+    const headers={authorization:'Bearer '+new JwtService(secret,'7d','30d').sign({id:'synthetic-creator',email:'synthetic@example.test',role:'Creator',permissions:['videos:read','videos:create']})};
+    expect((await app.inject({url:'/api/v1/youtube/channels/channel-01'})).statusCode).toBe(401);
+    expect((await app.inject({url:'/api/v1/youtube/channels/channel-01',headers})).statusCode).toBe(503);
+    const upload=await app.inject({method:'POST',url:'/api/v1/youtube/upload',headers,payload:{channelId:'channel-01',title:'Demo',description:'Fixture',mimeType:'video/mp4',contentBase64:'ZGVtbw=='}});
+    expect(upload.statusCode).toBe(503);expect(upload.json().data).toBeUndefined();
+  },30000);
 
   it('builds real-client channel requests with the YouTube Data API key', async () => {
     const fetchImpl = async (input: string | URL) =>

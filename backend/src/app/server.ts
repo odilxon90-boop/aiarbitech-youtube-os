@@ -136,7 +136,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerGatewayRoutes(app);
   registerPermissionRoutes(app);
   registerJourneyRoutes(app);
-  registerYouTubeRoutes(app);
+  registerYouTubeRoutes(app, config.NODE_ENV === 'test');
   app.get('/health', async () => ({ status: 'ok' }));
   app.get('/api/health', async () => ({ status: 'ok' }));
   registerMonitoringHealthRoutes(app, metrics, cacheWarming);

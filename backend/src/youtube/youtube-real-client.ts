@@ -1,4 +1,4 @@
-import { PlatformError } from '../shared/errors.js';
+import { PlatformError } from '../shared/platform-error.js';
 
 export interface YouTubeChannelMetadata {
   channelId: string;
@@ -38,7 +38,9 @@ export interface YouTubeUploadResult {
   videoId: string;
   uploadId: string;
   title: string;
-  publishedAt: string;
+  publishedAt: string | null;
+  uploaded: true;
+  privacyStatus: 'private';
 }
 
 interface YouTubeClientOptions {
@@ -175,7 +177,20 @@ export class YouTubeRealClient {
   }
 
   async uploadVideo(input: YouTubeUploadInput): Promise<YouTubeUploadResult> {
+    if (input.privacyStatus !== undefined && input.privacyStatus !== 'private') {
+      throw new PlatformError(400, 'YOUTUBE_PRIVATE_PILOT_ONLY', 'Only private pilot uploads are allowed.');
+    }
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(input.channelId) || input.mimeType !== 'video/mp4' || !input.content.byteLength) {
+      throw new PlatformError(400, 'INVALID_YOUTUBE_UPLOAD', 'A valid channel and MP4 are required.');
+    }
     const accessToken = await this.getUploadToken();
+    const oauthHeaders = { Authorization: `Bearer ${accessToken}` };
+    // OAuth mine=true is required for the actual intended channel, not a caller-supplied ID.
+    const channels = await this.requestJson<YouTubeApiListResponse<YouTubeChannelApiItem>>(
+      'https://www.googleapis.com/youtube/v3/channels?part=id&mine=true', { headers: oauthHeaders, redirect: 'error' });
+    if (channels.items?.length !== 1 || channels.items[0]?.id !== input.channelId) {
+      throw new PlatformError(403, 'YOUTUBE_CHANNEL_NOT_AUTHORIZED', 'The authorized YouTube channel does not match the intended channel.');
+    }
     const metadata = {
       snippet: {
         title: input.title,
@@ -184,11 +199,12 @@ export class YouTubeRealClient {
         categoryId: '22',
       },
       status: {
-        privacyStatus: input.privacyStatus ?? 'private',
+        privacyStatus: 'private',
       },
     };
-    const initiate = await this.fetchImpl('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+    const initiate = await this.safeFetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
       method: 'POST',
+      redirect: 'error',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json; charset=UTF-8',
@@ -204,8 +220,14 @@ export class YouTubeRealClient {
     if (!uploadUrl) {
       throw new PlatformError(502, 'YOUTUBE_UPLOAD_SESSION_MISSING', 'YouTube upload session URL was not returned.');
     }
-    const uploadResponse = await this.fetchImpl(uploadUrl, {
+    let session: URL;
+    try { session = new URL(uploadUrl); } catch { throw new PlatformError(502, 'YOUTUBE_UPLOAD_SESSION_INVALID', 'Invalid resumable upload session.'); }
+    if (session.origin !== 'https://www.googleapis.com' || session.username || session.password || session.pathname !== '/upload/youtube/v3/videos') {
+      throw new PlatformError(502, 'YOUTUBE_UPLOAD_SESSION_INVALID', 'Untrusted resumable upload session.');
+    }
+    const uploadResponse = await this.safeFetch(session.toString(), {
       method: 'PUT',
+      redirect: 'error',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': input.mimeType,
@@ -216,13 +238,18 @@ export class YouTubeRealClient {
     if (!uploadResponse.ok) {
       throw await this.toPlatformError(uploadResponse, 'YOUTUBE_UPLOAD_FAILED');
     }
-    const body = (await uploadResponse.json()) as { id?: string; snippet?: { publishedAt?: string } };
+    const body = (await uploadResponse.json()) as { id?: string; snippet?: { channelId?: string; publishedAt?: string; title?: string }; status?: { privacyStatus?: string } };
+    if (typeof body.id !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(body.id) || body.snippet?.channelId !== input.channelId || body.status?.privacyStatus !== 'private') {
+      throw new PlatformError(502, 'YOUTUBE_UPLOAD_RECEIPT_UNVERIFIED', 'The returned upload identifier, channel or private status could not be verified. Check YouTube Studio before retrying.');
+    }
     return {
-      channelId: input.channelId,
-      videoId: body.id ?? '',
-      uploadId: uploadUrl,
-      title: input.title,
-      publishedAt: body.snippet?.publishedAt ?? new Date().toISOString(),
+      channelId: body.snippet.channelId,
+      videoId: body.id,
+      uploadId: body.id, // Never expose the resumable session URL, which can contain a capability.
+      title: body.snippet.title ?? input.title,
+      publishedAt: body.snippet.publishedAt ?? null,
+      uploaded: true,
+      privacyStatus: 'private',
     };
   }
 
@@ -235,7 +262,7 @@ export class YouTubeRealClient {
   private async getReadToken(): Promise<string | undefined> {
     if (this.options.accessToken) return this.options.accessToken;
     if (!this.options.clientId || !this.options.clientSecret || !this.options.refreshToken) return undefined;
-    const tokenResponse = await this.fetchImpl('https://oauth2.googleapis.com/token', {
+    const tokenResponse = await this.safeFetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
@@ -266,21 +293,31 @@ export class YouTubeRealClient {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeout);
     try {
-      const response = await this.fetchImpl(url, { ...init, signal: controller.signal });
+      const response = await this.fetchImpl(url, { ...init, redirect: 'error', signal: controller.signal });
       if (!response.ok) {
         throw await this.toPlatformError(response, 'YOUTUBE_API_REQUEST_FAILED');
       }
       return (await response.json()) as T;
     } catch (error) {
       if (error instanceof PlatformError) throw error;
-      throw new PlatformError(503, 'YOUTUBE_API_UNAVAILABLE', error instanceof Error ? error.message : 'YouTube API request failed.');
+      throw new PlatformError(503, 'YOUTUBE_API_UNAVAILABLE', 'YouTube API request failed; no success is verified.');
     } finally {
       clearTimeout(timeoutId);
     }
   }
 
+  private async safeFetch(url: string, init: RequestInit): Promise<Response> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.options.timeoutMs ?? 10000);
+    try {
+      return await this.fetchImpl(url, { ...init, redirect: 'error', signal: controller.signal });
+    } catch {
+      throw new PlatformError(503, 'YOUTUBE_API_UNAVAILABLE', 'YouTube API request failed; no success is verified.');
+    } finally { clearTimeout(timer); }
+  }
+
   private async toPlatformError(response: Response, code: string): Promise<PlatformError> {
-    const text = await response.text();
-    return new PlatformError(response.status || 502, code, text || 'YouTube API request failed.');
+    // Do not echo provider bodies: they may contain credentials, signed URLs, or IDs.
+    return new PlatformError(response.status || 502, code, 'YouTube API request failed; no success is verified.');
   }
 }

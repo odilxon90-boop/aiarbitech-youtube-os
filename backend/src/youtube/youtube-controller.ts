@@ -45,9 +45,10 @@ export class YouTubeController {
 
   async upload(request: FastifyRequest<{ Body: UploadBody }>) {
     authorizeWrite(request);
+    if (!request.body || typeof request.body !== 'object') throw new PlatformError(400, 'INVALID_UPLOAD_REQUEST', 'A request body is required.');
     const { channelId, title, description, mimeType, contentBase64, privacyStatus, tags } = request.body;
-    if (!channelId || !title || !description || !mimeType || !contentBase64) {
-      throw new PlatformError(400, 'INVALID_UPLOAD_REQUEST', 'channelId, title, description, mimeType, and contentBase64 are required.');
+    if (typeof channelId !== 'string' || typeof title !== 'string' || !title.trim() || title.length > 100 || typeof description !== 'string' || description.length > 5000 || mimeType !== 'video/mp4' || typeof contentBase64 !== 'string' || !contentBase64 || contentBase64.length > 1_400_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(contentBase64) || contentBase64.length % 4 !== 0 || (privacyStatus !== undefined && privacyStatus !== 'private') || (tags !== undefined && (!Array.isArray(tags) || tags.length > 30 || tags.some(t=>typeof t !== 'string'||t.length>100)))) {
+      throw new PlatformError(400, 'INVALID_UPLOAD_REQUEST', 'A bounded private MP4 fixture with valid metadata is required.');
     }
     return this.service.uploadVideo({
       channelId,
