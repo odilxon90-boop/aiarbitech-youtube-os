@@ -1,3 +1,4 @@
+import { PlatformError } from '../shared/errors.js';
 export interface OnboardingStep {
   id: string;
   title: string;
@@ -21,32 +22,36 @@ const steps: readonly OnboardingStep[] = [
   ['readiness', 'Run AI readiness audit', 'Review a mock readiness audit.'],
   ['project', 'Create your first project', 'Create a mock content project.'],
 ].map(([id, title, description]) => ({ id: id!, title: title!, description: description! }));
-const userStepData = new Map<string, Map<string, Record<string, unknown>>>();
-
 export class OnboardingService {
-  steps(): readonly OnboardingStep[] { return steps; }
-  submitStep(userId: string, stepId: string, data: Record<string, unknown>): OnboardingStatus {
-    if (!steps.some((step) => step.id === stepId)) throw new Error(`Onboarding step ${stepId} was not found.`);
-    const entries = userStepData.get(userId) ?? new Map<string, Record<string, unknown>>();
-    entries.set(stepId, data);
-    userStepData.set(userId, entries);
+  private readonly completed = new Map<string, Set<string>>();
+  constructor(private readonly mockOnly = false) {}
+  private assertAvailable(): void {
+    if (!this.mockOnly) throw new PlatformError(503, 'ONBOARDING_UNAVAILABLE', 'Authorized creator onboarding is not connected.', true);
+  }
+  steps(): readonly OnboardingStep[] { this.assertAvailable(); return structuredClone(steps); }
+  submitStep(userId: string, stepId: string, data: unknown): OnboardingStatus {
+    this.assertAvailable();
+    if (!steps.some((step) => step.id === stepId)) throw new PlatformError(404, 'ONBOARDING_STEP_NOT_FOUND', 'Onboarding step was not found.');
+    if (!data || typeof data !== 'object' || Array.isArray(data) || JSON.stringify(data).length > 16000) throw new PlatformError(400,'INVALID_ONBOARDING_DATA','A bounded onboarding data object is required.');
+    let entries = this.completed.get(userId);
+    if (!entries) {
+      if (this.completed.size >= 1000) throw new PlatformError(409,'ONBOARDING_FIXTURE_LIMIT','Mock onboarding capacity reached.');
+      entries = new Set(); this.completed.set(userId, entries);
+    }
+    // Store completion flags only, never caller-provided profile or credential data.
+    entries.add(stepId);
     return this.status(userId);
   }
   status(userId: string): OnboardingStatus {
-    const completedStepIds = [...(userStepData.get(userId)?.keys() ?? [])];
-    return {
-      userId, completedStepIds, progress: Math.round((completedStepIds.length / steps.length) * 100),
+    this.assertAvailable();
+    const completedStepIds = [...(this.completed.get(userId) ?? [])];
+    return { userId, completedStepIds, progress: Math.round((completedStepIds.length / steps.length) * 100),
       complete: completedStepIds.length === steps.length,
-      recommendations: [
-        'Mock recommendation: begin with a focused weekly content cadence.',
-        'Mock recommendation: use the AI Quality Gate before publishing.',
-        'Mock recommendation: create a short-form pilot project first.',
-      ],
-    };
+      recommendations: ['Mock recommendation: begin with a focused weekly content cadence.', 'Mock recommendation: use the AI Quality Gate before publishing.', 'Mock recommendation: create a short-form pilot project first.'] };
   }
   complete(userId: string): OnboardingStatus {
     const status = this.status(userId);
-    if (!status.complete) throw new Error('All nine onboarding steps must be completed before completion.');
+    if (!status.complete) throw new PlatformError(400,'ONBOARDING_INCOMPLETE','All nine onboarding steps must be completed.');
     return status;
   }
 }

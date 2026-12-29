@@ -120,7 +120,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerGoalsRoutes(app);
   registerAssistantRoutes(app, new AssistantService({ fixedDelayMs: config.NODE_ENV === 'test' ? 0 : undefined }));
   registerMemoryRoutes(app, config.NODE_ENV === 'test');
-  registerIntelligenceRoutes(app);
+  registerIntelligenceRoutes(app, config.NODE_ENV === 'test');
   registerVideoRoutes(app, config.NODE_ENV === 'test');
   registerMusicRoutes(app);
   registerGenreRoutes(app);
@@ -130,9 +130,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerAISyncRoutes(app);
   registerWorkflowRoutes(app, config.NODE_ENV === 'test');
   registerPromptRoutes(app, config.NODE_ENV === 'test');
-  registerOnboardingRoutes(app);
-  registerSuccessScoreRoutes(app);
-  registerTwinRoutes(app);
+  registerOnboardingRoutes(app, config.NODE_ENV === 'test');
+  registerSuccessScoreRoutes(app, config.NODE_ENV === 'test');
+  registerTwinRoutes(app, config.NODE_ENV === 'test');
   registerGatewayRoutes(app);
   registerPermissionRoutes(app);
   registerJourneyRoutes(app);

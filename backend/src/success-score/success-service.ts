@@ -1,3 +1,4 @@
+import { PlatformError } from '../shared/errors.js';
 export interface ScoreCategory { id: string; name: string; score: number; weight: number; detail: string; }
 export interface ScoreHistoryPoint { date: string; score: number; }
 export interface ImprovementSuggestion { id: string; priority: 'HIGH' | 'MEDIUM' | 'LOW'; suggestion: string; expectedImpact: string; }
@@ -20,8 +21,10 @@ const improvements: readonly ImprovementSuggestion[] = [
   ['improve-05', 'LOW', 'Review mock growth KPIs every week.', '+2 growth points'],
 ].map(([id, priority, suggestion, expectedImpact]) => ({ id: id!, priority: priority as ImprovementSuggestion['priority'], suggestion: suggestion!, expectedImpact: expectedImpact! }));
 export class SuccessService {
-  current() { return { overallScore: 72, evaluatedAt: '2026-08-09T12:00:00.000Z', classification: 'GROWING' as const }; }
-  history(): readonly ScoreHistoryPoint[] { return history; }
-  breakdown(): readonly ScoreCategory[] { return categories; }
-  improvements(): readonly ImprovementSuggestion[] { return improvements; }
+  constructor(private readonly mockOnly = false) {}
+  private assertAvailable(): void { if (!this.mockOnly) throw new PlatformError(503,'SUCCESS_SCORE_UNAVAILABLE','Verified creator score is not connected.',true); }
+  current() { this.assertAvailable(); return { overallScore: 72, evaluatedAt: '2026-08-09T12:00:00.000Z', classification: 'GROWING' as const }; }
+  history(): readonly ScoreHistoryPoint[] { this.assertAvailable(); return structuredClone(history); }
+  breakdown(): readonly ScoreCategory[] { this.assertAvailable(); return structuredClone(categories); }
+  improvements(): readonly ImprovementSuggestion[] { this.assertAvailable(); return structuredClone(improvements); }
 }

@@ -1,13 +1,14 @@
 import type { FastifyRequest } from 'fastify';
 import { requirePermission } from '../auth/permission.middleware.js';
+import { requireAuthenticated } from '../auth/auth.middleware.js';
 import type { TwinService } from './twin-service.js';
-function authorizeTwin(request: FastifyRequest): void { requirePermission(request, 'twin:access'); }
+function owner(request: FastifyRequest): string { requirePermission(request, 'twin:access'); return requireAuthenticated(request).sub; }
 export class TwinController {
   constructor(private readonly service: TwinService) {}
-  status(request: FastifyRequest) { authorizeTwin(request); return this.service.statusInfo(); }
-  activate(request: FastifyRequest) { authorizeTwin(request); return this.service.activate(); }
-  deactivate(request: FastifyRequest) { authorizeTwin(request); return this.service.deactivate(); }
-  decisions(request: FastifyRequest) { authorizeTwin(request); return this.service.decisions(); }
-  learn(request: FastifyRequest<{ Body: { source: string; summary: string } }>) { authorizeTwin(request); return this.service.learn(request.body.source, request.body.summary); }
-  recommendations(request: FastifyRequest) { authorizeTwin(request); return this.service.recommendations(); }
+  status(request: FastifyRequest) { return this.service.statusInfo(owner(request)); }
+  activate(request: FastifyRequest) { return this.service.activate(owner(request)); }
+  deactivate(request: FastifyRequest) { return this.service.deactivate(owner(request)); }
+  decisions(request: FastifyRequest) { return this.service.decisions(owner(request)); }
+  learn(request: FastifyRequest<{ Body: { source: string; summary: string } }>) { return this.service.learn(owner(request),request.body?.source,request.body?.summary); }
+  recommendations(request: FastifyRequest) { return this.service.recommendations(owner(request)); }
 }
