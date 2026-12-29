@@ -115,8 +115,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerDashboardRoutes(app, config.NODE_ENV === 'test');
   registerAnalyticsRoutes(app, config.NODE_ENV === 'test');
   registerQualityRoutes(app, config.NODE_ENV === 'test');
-  registerPresidentRoutes(app);
-  registerHeirRoutes(app);
+  registerPresidentRoutes(app, config.NODE_ENV === 'test');
+  registerHeirRoutes(app, config.NODE_ENV === 'test');
   registerGoalsRoutes(app);
   registerAssistantRoutes(app, new AssistantService({ fixedDelayMs: config.NODE_ENV === 'test' ? 0 : undefined }), config.NODE_ENV === 'test');
   registerMemoryRoutes(app, config.NODE_ENV === 'test');
@@ -126,7 +126,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerGenreRoutes(app, config.NODE_ENV === 'test');
   registerCreatorRoutes(app);
   registerMonetizationRoutes(app);
-  registerAdminRoutes(app);
+  registerAdminRoutes(app, config.NODE_ENV === 'test');
   registerAISyncRoutes(app);
   registerWorkflowRoutes(app, config.NODE_ENV === 'test');
   registerPromptRoutes(app, config.NODE_ENV === 'test');

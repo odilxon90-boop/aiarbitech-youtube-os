@@ -4,7 +4,7 @@ import { AdminController } from './admin-controller.js';
 import type { AIConfiguration, ModerationStatus, UserStatus } from './admin-service.js';
 import { AdminService } from './admin-service.js';
 
-export function registerAdminRoutes(app: FastifyInstance, controller = new AdminController(new AdminService())): void {
+export function registerAdminRoutes(app: FastifyInstance, enableMockFixtures=false, controller = new AdminController(new AdminService(),enableMockFixtures)): void {
   app.get('/api/v1/admin/users', async (request) => successResponse(controller.users(request), request.correlationId));
   app.put<{ Params: { id: string }; Body: { status: UserStatus } }>('/api/v1/admin/users/:id/status', async (request) =>
     successResponse(controller.updateUserStatus(request), request.correlationId),

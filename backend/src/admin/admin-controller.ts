@@ -1,5 +1,6 @@
 import type { FastifyRequest } from 'fastify';
 import { requirePermission } from '../auth/permission.middleware.js';
+import { PlatformError } from '../shared/errors.js';
 import type { AdminService, AIConfiguration, ModerationStatus, UserStatus } from './admin-service.js';
 
 function authorizeAdmin(request: FastifyRequest): void {
@@ -7,27 +8,28 @@ function authorizeAdmin(request: FastifyRequest): void {
 }
 
 export class AdminController {
-  constructor(private readonly service: AdminService) {}
+  constructor(private readonly service: AdminService,private readonly mockOnly=false) {}
+  private authorize(request:FastifyRequest){ authorizeAdmin(request); if(!this.mockOnly)throw new PlatformError(503,"ADMIN_DATA_UNAVAILABLE","Authoritative administration data is not connected.",true); }
 
-  users(request: FastifyRequest) { authorizeAdmin(request); return this.service.listUsers(); }
+  users(request: FastifyRequest) { this.authorize(request); return this.service.listUsers(); }
   updateUserStatus(request: FastifyRequest<{ Params: { id: string }; Body: { status: UserStatus } }>) {
-    authorizeAdmin(request);
-    return this.service.updateUserStatus(request.params.id, request.body.status);
+    this.authorize(request);
+    return this.service.updateUserStatus(request.params.id, request.body?.status);
   }
-  channels(request: FastifyRequest) { authorizeAdmin(request); return this.service.listChannels(); }
+  channels(request: FastifyRequest) { this.authorize(request); return this.service.listChannels(); }
   moderateChannel(request: FastifyRequest<{ Params: { id: string }; Body: { status: ModerationStatus } }>) {
-    authorizeAdmin(request);
-    return this.service.moderateChannel(request.params.id, request.body.status);
+    this.authorize(request);
+    return this.service.moderateChannel(request.params.id, request.body?.status);
   }
-  aiConfig(request: FastifyRequest) { authorizeAdmin(request); return this.service.getAIConfiguration(); }
+  aiConfig(request: FastifyRequest) { this.authorize(request); return this.service.getAIConfiguration(); }
   updateAIConfig(request: FastifyRequest<{ Body: AIConfiguration }>) {
-    authorizeAdmin(request);
+    this.authorize(request);
     return this.service.updateAIConfiguration(request.body);
   }
-  auditLogs(request: FastifyRequest) { authorizeAdmin(request); return this.service.listAuditLogs(); }
+  auditLogs(request: FastifyRequest) { this.authorize(request); return this.service.listAuditLogs(); }
   logs(request: FastifyRequest) { return this.auditLogs(request); }
   platforms(request: FastifyRequest) {
-    authorizeAdmin(request);
+    this.authorize(request);
     return [
       { id: 'youtube-os', name: 'YouTube OS', status: 'ACTIVE', users: 184200 },
       { id: 'ai-arbitrage', name: 'AI Arbitrage', status: 'ACTIVE', users: 42100 },
@@ -36,5 +38,5 @@ export class AdminController {
       { id: 'global-media', name: 'AIArbiTech TV Global Media', status: 'ACTIVE', users: 91500 },
     ];
   }
-  health(request: FastifyRequest) { authorizeAdmin(request); return this.service.getHealth(); }
+  health(request: FastifyRequest) { this.authorize(request); return this.service.getHealth(); }
 }

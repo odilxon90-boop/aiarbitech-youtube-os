@@ -1,3 +1,4 @@
+import { PlatformError } from '../shared/errors.js';
 export type UserRole = 'creator' | 'admin' | 'viewer';
 export type UserStatus = 'ACTIVE' | 'SUSPENDED' | 'PENDING';
 export type ModerationStatus = 'APPROVED' | 'PENDING_REVIEW' | 'RESTRICTED';
@@ -89,6 +90,8 @@ const auditLogs: readonly AdminAuditLog[] = Array.from({ length: 15 }, (_, index
 }));
 
 export class AdminService {
+  private readonly users=structuredClone(users);
+  private readonly channels=structuredClone(channels);
   private aiConfiguration: AIConfiguration = {
     model: 'aiarbitech-director-mock-v1',
     temperature: 0.7,
@@ -97,38 +100,41 @@ export class AdminService {
   };
 
   listUsers(): readonly AdminUser[] {
-    return users;
+    return structuredClone(this.users);
   }
 
   updateUserStatus(id: string, status: UserStatus): AdminUser {
-    const user = users.find((item) => item.id === id);
-    if (!user) throw new Error(`User ${id} was not found.`);
+    if(!(["ACTIVE","SUSPENDED","PENDING"] as const).includes(status))throw new PlatformError(400,"INVALID_USER_STATUS","Unknown user status.");
+    const user = this.users.find((item) => item.id === id);
+    if (!user) throw new PlatformError(404,"ADMIN_USER_NOT_FOUND","User not found.");
     user.status = status;
-    return user;
+    return structuredClone(user);
   }
 
   listChannels(): readonly AdminChannel[] {
-    return channels;
+    return structuredClone(this.channels);
   }
 
   moderateChannel(id: string, status: ModerationStatus): AdminChannel {
-    const channel = channels.find((item) => item.id === id);
-    if (!channel) throw new Error(`Channel ${id} was not found.`);
+    if(!(["APPROVED","PENDING_REVIEW","RESTRICTED"] as const).includes(status))throw new PlatformError(400,"INVALID_CHANNEL_STATUS","Unknown channel status.");
+    const channel = this.channels.find((item) => item.id === id);
+    if (!channel) throw new PlatformError(404,"ADMIN_CHANNEL_NOT_FOUND","Channel not found.");
     channel.status = status;
-    return channel;
+    return structuredClone(channel);
   }
 
   getAIConfiguration(): AIConfiguration {
-    return this.aiConfiguration;
+    return structuredClone(this.aiConfiguration);
   }
 
   updateAIConfiguration(configuration: AIConfiguration): AIConfiguration {
-    this.aiConfiguration = configuration;
-    return this.aiConfiguration;
+    if(!configuration||typeof configuration!=="object"||typeof configuration.model!=="string"||!configuration.model.trim()||configuration.model.length>128||!Number.isFinite(configuration.temperature)||configuration.temperature<0||configuration.temperature>2||!Number.isSafeInteger(configuration.maxTokens)||configuration.maxTokens<1||configuration.maxTokens>100000||!Number.isSafeInteger(configuration.dailyVideoLimit)||configuration.dailyVideoLimit<0||configuration.dailyVideoLimit>1000)throw new PlatformError(400,"INVALID_AI_CONFIGURATION","Invalid bounded fixture AI configuration.");
+    const {model,temperature,maxTokens,dailyVideoLimit}=configuration;this.aiConfiguration={model,temperature,maxTokens,dailyVideoLimit};
+    return structuredClone(this.aiConfiguration);
   }
 
   listAuditLogs(): readonly AdminAuditLog[] {
-    return auditLogs;
+    return structuredClone(auditLogs);
   }
 
   getHealth(): readonly SystemHealthMetric[] {
