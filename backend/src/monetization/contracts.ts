@@ -59,6 +59,8 @@ export interface WithdrawalRecord {
   userId: string;
   amountUsdCents: number;
   destinationAddress: string;
+  mockOnly: true;
+  realMoneyMovement: false;
   status: WithdrawalStatus;
   decision: WithdrawalDecision;
   reason?: string;

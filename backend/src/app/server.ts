@@ -125,7 +125,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerMusicRoutes(app, config.NODE_ENV === 'test');
   registerGenreRoutes(app, config.NODE_ENV === 'test');
   registerCreatorRoutes(app);
-  registerMonetizationRoutes(app);
+  registerMonetizationRoutes(app, config.NODE_ENV === 'test');
   registerAdminRoutes(app, config.NODE_ENV === 'test');
   registerAISyncRoutes(app, config.NODE_ENV === 'test');
   registerWorkflowRoutes(app, config.NODE_ENV === 'test');

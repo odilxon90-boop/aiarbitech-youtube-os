@@ -1,14 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { buildApp, NoopLogger } from '../app/server.js';
 import { loadEnvironment } from '../config/environment.js';
-import { RevenueAutoDistributor, resetMonetizationStore } from '../monetization/monetization-service.js';
+import { RevenueAutoDistributor } from '../monetization/monetization-service.js';
 
 const config = loadEnvironment({ NODE_ENV: 'test', DATABASE_URL: 'postgresql://localhost:5433/youtube_os' });
 const auth = { Authorization: 'Bearer test-token' };
 const walletAddress = '0x1234567890123456789012345678901234567890';
 
 describe('sandbox monetization', () => {
-  beforeEach(() => resetMonetizationStore());
 
   it('keeps wallet status sandboxed with a test balance', async () => {
     const app = await buildApp({ config, logger: new NoopLogger() });
@@ -58,9 +57,7 @@ describe('sandbox monetization', () => {
     await app.close();
   });
 
-  it('splits revenue equally while preserving an odd cent', () => {
-    expect(new RevenueAutoDistributor().distribute(101)).toEqual({
-      grossUsdCents: 101, creatorUsdCents: 50, platformUsdCents: 51,
-    });
+  it('blocks legacy revenue distribution until an MCN settlement agreement is verified', () => {
+    expect(() => new RevenueAutoDistributor().distribute(101)).toThrow(/Revenue allocation is disabled/);
   });
 });
