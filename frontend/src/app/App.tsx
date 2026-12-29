@@ -1,4 +1,5 @@
 import { AppShell } from './AppShell';
+import { YouTubeLaunchPreview } from '../pages/YouTubeLaunchPreview';
 import { GlobalEcosystemHomePage } from '../pages/GlobalEcosystemHomePage';
 import { CreatorDashboard } from '../pages/CreatorDashboard';
 import { PresidentPanelPage } from '../pages/PresidentPanelPage';
@@ -25,6 +26,7 @@ export interface AppProps {
 
 export function App(_props: AppProps) {
   const path = window.location.pathname.replace(/^\/youtube-os/, '');
+  if (path === '/welcome' || path === '/preview') return <YouTubeLaunchPreview />;
   const isCreatorRoute = path === '' || path === '/' || path === '/creator';
   const page = isCreatorRoute ? <CreatorDashboard />
     : path === '/president' ? <PresidentPanelPage />
