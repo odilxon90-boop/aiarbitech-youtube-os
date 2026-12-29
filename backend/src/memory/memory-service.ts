@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 export interface StylePreference {
   id: string;
   category: string;
@@ -78,37 +79,47 @@ const MOCK_LEARNING: LearningEntry[] = [
   { id: 'l-5', date: '2026-07-01', event: 'AI recommended 2-hour livestreams', result: 'Rejected; preparation burden too high.' },
 ];
 
-export async function getMemorySummary(): Promise<MemorySummary> {
-  return {
-    stylePreferences: MOCK_STYLE_PREFERENCES,
-    contentPreferences: MOCK_CONTENT_PREFERENCES,
-    recentDecisions: MOCK_DECISIONS,
-    learningHistory: MOCK_LEARNING,
-  };
-}
-
-export async function getPreferences(): Promise<PreferencesPayload> {
-  return {
-    stylePreferences: MOCK_STYLE_PREFERENCES,
-    contentPreferences: MOCK_CONTENT_PREFERENCES,
-  };
-}
-
-export async function replacePreferences(payload: PreferencesPayload): Promise<PreferencesPayload> {
-  return payload;
-}
-
-export async function getDecisions(): Promise<DecisionHistoryResponse> {
-  return { items: MOCK_DECISIONS };
-}
-
-export async function addLearningEntry(entry: { event: string; result: string }): Promise<LearningHistoryResponse> {
-  const created: LearningEntry = {
-    id: `l-${Date.now()}`,
-    date: nowIso().slice(0, 10),
-    event: entry.event,
-    result: entry.result,
-  };
-  MOCK_LEARNING.unshift(created);
-  return { items: MOCK_LEARNING };
+// Per application and verified owner only. This is deliberately in-memory;
+// a production durable owner repository is a separate requirement.
+export class MemoryService {
+  private readonly records = new Map<string, MemorySummary>();
+  constructor(private readonly seedFixtures = false) {}
+  private state(owner: string): MemorySummary {
+    const existing = this.records.get(owner);
+    if (existing) return existing;
+    const seeded = this.seedFixtures && owner === 'creator-1';
+    const initial: MemorySummary = {
+      stylePreferences: seeded ? structuredClone(MOCK_STYLE_PREFERENCES) : [],
+      contentPreferences: seeded ? structuredClone(MOCK_CONTENT_PREFERENCES) : [],
+      recentDecisions: seeded ? structuredClone(MOCK_DECISIONS) : [],
+      learningHistory: seeded ? structuredClone(MOCK_LEARNING) : [],
+    };
+    this.records.set(owner, initial);
+    return initial;
+  }
+  async getMemorySummary(owner: string): Promise<MemorySummary> {
+    return structuredClone(this.state(owner));
+  }
+  async getPreferences(owner: string): Promise<PreferencesPayload> {
+    const { stylePreferences, contentPreferences } = this.state(owner);
+    return structuredClone({ stylePreferences, contentPreferences });
+  }
+  async replacePreferences(owner: string, payload: PreferencesPayload): Promise<PreferencesPayload> {
+    const state = this.state(owner);
+    state.stylePreferences = structuredClone(payload.stylePreferences);
+    state.contentPreferences = structuredClone(payload.contentPreferences);
+    return this.getPreferences(owner);
+  }
+  async getDecisions(owner: string): Promise<DecisionHistoryResponse> {
+    return { items: structuredClone(this.state(owner).recentDecisions) };
+  }
+  async addLearningEntry(owner: string, entry: { event: string; result: string }): Promise<LearningHistoryResponse> {
+    const state = this.state(owner);
+    const created: LearningEntry = {
+      id: randomUUID(), date: nowIso().slice(0, 10), event: entry.event, result: entry.result,
+    };
+    state.learningHistory.unshift(created);
+    state.learningHistory = state.learningHistory.slice(0, 100);
+    return { items: structuredClone(state.learningHistory) };
+  }
 }

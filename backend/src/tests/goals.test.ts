@@ -149,5 +149,22 @@ describe('goals API endpoints', () => {
     expect(response.statusCode).toBe(403);
     await app.close();
   });
+
+  it('isolates creator goals for all list/read/write and recommendation routes', async () => {
+    const app=await buildApp({config,logger:new NoopLogger()});
+    try {
+      const other={authorization:'Bearer mock-creator-token-2'};
+      expect((await app.inject({method:'GET',url:'/api/v1/goals/list',headers:other})).json().data).toEqual([]);
+      expect((await app.inject({method:'GET',url:'/api/v1/goals/list?userId=creator-1',headers:other})).statusCode).toBe(403);
+      expect((await app.inject({method:'GET',url:'/api/v1/goals/goal-1',headers:other})).statusCode).toBe(404);
+      expect((await app.inject({method:'PATCH',url:'/api/v1/goals/goal-1',headers:other,payload:{current:2}})).statusCode).toBe(404);
+      expect((await app.inject({method:'DELETE',url:'/api/v1/goals/goal-1',headers:other})).statusCode).toBe(404);
+      expect((await app.inject({method:'POST',url:'/api/v1/goals',headers:other,payload:{userId:'creator-1',title:'Cross owner',target:2}})).statusCode).toBe(403);
+      const mine=await app.inject({method:'POST',url:'/api/v1/goals',headers:other,payload:{title:'My goal',target:2}});
+      expect(mine.json().data.userId).toBe('creator-2');
+      expect((await app.inject({method:'GET',url:'/api/v1/goals/recommendations',headers:other})).json().data.goals).toHaveLength(1);
+      expect((await app.inject({method:'GET',url:'/api/v1/goals/list',headers:creatorAuth})).json().data).toHaveLength(4);
+    } finally { await app.close(); }
+  });
 });
 

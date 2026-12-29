@@ -41,6 +41,7 @@ function parseExpiration(value: string): number {
 
 export class JwtService {
   private readonly revokedFamilies = new Set<string>();
+  private readonly consumedRefreshIds = new Map<string, number>();
 
   constructor(
     private readonly secret: string,
@@ -48,7 +49,7 @@ export class JwtService {
     private readonly refreshExpiration: string,
   ) {}
 
-  sign(identity: JwtIdentity, tokenUse: TokenUse = 'access', familyId = randomUUID()): string {
+  sign(identity: JwtIdentity, tokenUse: TokenUse = 'access', familyId: string = randomUUID()): string {
     const issuedAt = Math.floor(Date.now() / 1_000);
     const claims: JwtClaims = {
       sub: identity.id,
@@ -68,7 +69,8 @@ export class JwtService {
 
   verify(token: string, expectedUse: TokenUse = 'access'): JwtClaims {
     const [encodedHeader, encodedPayload, signature, ...rest] = token.split('.');
-    if (!encodedHeader || !encodedPayload || !signature || rest.length > 0) this.unauthenticated();
+    if (!encodedHeader || !encodedPayload || !signature || rest.length > 0 ||
+      ![encodedHeader, encodedPayload, signature].every(part => /^[A-Za-z0-9_-]+$/.test(part))) this.unauthenticated();
 
     const expectedSignature = this.signature(`${encodedHeader!}.${encodedPayload!}`);
     if (
@@ -103,6 +105,18 @@ export class JwtService {
       if (error instanceof PlatformError) throw error;
       this.unauthenticated();
     }
+  }
+
+  consumeRefresh(token: string): JwtClaims {
+    const claims = this.verify(token, 'refresh');
+    const now = Math.floor(Date.now() / 1000);
+    for (const [id, expiry] of this.consumedRefreshIds) if (expiry <= now) this.consumedRefreshIds.delete(id);
+    if (this.consumedRefreshIds.has(claims.jti)) {
+      this.revoke(claims);
+      throw new PlatformError(401, 'TOKEN_REVOKED', 'Refresh token replay detected. Sign in again.');
+    }
+    this.consumedRefreshIds.set(claims.jti, claims.exp);
+    return claims;
   }
 
   decode(token: string): Partial<JwtClaims> {

@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { JwtClaims, JwtService } from './jwt.service.js';
 import { PlatformError } from '../shared/errors.js';
+import { resolvePrincipal } from '../shared/auth.js';
 
 export function registerJwtAuthentication(
   app: FastifyInstance,
@@ -9,7 +10,7 @@ export function registerJwtAuthentication(
 ): void {
   app.decorateRequest('auth', undefined);
   app.addHook('onRequest', async (request) => {
-    if (request.url.startsWith('/api/v1/auth/login') || request.url.startsWith('/api/v1/auth/refresh')) return;
+    if (request.method === 'POST' && ['/api/v1/auth/login', '/api/v1/auth/refresh'].includes(request.url.split('?')[0]!)) return;
     const authorization = request.headers.authorization;
     if (!authorization) return;
     const match = /^Bearer\s+(.+)$/i.exec(authorization);
@@ -28,14 +29,15 @@ export function registerJwtAuthentication(
       legacyToken !== 'not-a-jwt' &&
       (isAllowedLegacyToken || typeof request.headers['x-permissions'] === 'string')
     ) {
-      const permissions = String(request.headers['x-permissions'] ?? '')
+      const mock = resolvePrincipal(legacyToken);
+      const permissions = mock ? [...mock.permissions] : String(request.headers['x-permissions'] ?? '')
         .split(',')
         .map((permission) => permission.trim())
         .filter(Boolean);
       request.auth = {
-        sub: 'test-user',
+        sub: mock?.subject ?? legacyToken,
         email: 'test@youtubeos.local',
-        role: 'Test',
+        role: mock?.role ?? 'Test',
         permissions,
         tokenUse: 'access',
         iat: 0,

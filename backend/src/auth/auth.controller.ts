@@ -72,10 +72,9 @@ export class AuthController {
     if (typeof request.body.refreshToken !== 'string') {
       throw new PlatformError(400, 'INVALID_REFRESH_INPUT', 'refreshToken is required.');
     }
-    const claims = this.jwtService.verify(request.body.refreshToken, 'refresh');
+    const claims = this.jwtService.consumeRefresh(request.body.refreshToken);
     const identity: JwtIdentity = { id: claims.sub, email: claims.email, role: claims.role, permissions: claims.permissions };
-    const familyId = randomUUID();
-    return { token: this.jwtService.sign(identity, 'access', familyId), refreshToken: this.jwtService.sign(identity, 'refresh', familyId) };
+    return { token: this.jwtService.sign(identity, 'access', claims.familyId), refreshToken: this.jwtService.sign(identity, 'refresh', claims.familyId) };
   }
 
   logout(request: FastifyRequest) {

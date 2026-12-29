@@ -132,7 +132,7 @@ describe('dashboard permission checks', () => {
   });
 
   it('throws 403 when the token lacks the required permission', () => {
-    const request = { headers: { authorization: 'Bearer mock-viewer-token' } } as never;
+    const request = { auth: resolvePrincipal('mock-viewer-token'), headers: { authorization: 'Bearer mock-viewer-token' } } as never;
     expect(() => requirePermission(request, 'dashboard:read')).toThrowError(
       /insufficient permissions/i,
     );

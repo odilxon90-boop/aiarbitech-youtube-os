@@ -292,12 +292,12 @@ describe('Cache Middleware (Integration)', () => {
       method: 'GET',
       url: '/api/v1/dashboard/summary?no-cache=true',
       headers: {
-        Authorization: 'Bearer test-token',
+        Authorization: 'Bearer mock-creator-token',
       },
     });
 
-    expect([200, 401]).toContain(response1.statusCode);
-    // no-cache param should bypass cache layer
+    expect(response1.statusCode).toBe(200);
+    expect(response1.headers['x-cache']).not.toBe('HIT');
   });
 });
 

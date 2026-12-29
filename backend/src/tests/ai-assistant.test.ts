@@ -187,7 +187,7 @@ describe('AI assistant session management and permissions', () => {
     expect(resolvePrincipal('mock-viewer-token')?.permissions).not.toContain('ai:chat');
     expect(() => {
       requirePermission(
-        { headers: { authorization: 'Bearer mock-viewer-token' } } as never,
+        { auth: resolvePrincipal('mock-viewer-token'), headers: { authorization: 'Bearer mock-viewer-token' } } as never,
         'ai:chat',
       );
     }).toThrowError(/insufficient permissions/i);

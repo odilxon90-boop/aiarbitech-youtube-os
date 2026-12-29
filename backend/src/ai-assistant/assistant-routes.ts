@@ -1,9 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { requirePermission as requireJwtPermission } from '../auth/permission.middleware.js';
 import { successResponse } from '../contracts/api.js';
 import { PlatformError } from '../shared/errors.js';
-import { bearerToken, requirePermission, resolvePrincipal } from '../shared/auth.js';
+import { requirePermission } from '../shared/auth.js';
 import { createAssistantController } from './assistant-controller.js';
 import type { AssistantService } from './assistant-service.js';
 
@@ -25,23 +24,7 @@ export function registerAssistantRoutes(app: FastifyInstance, service: Assistant
   const controller = createAssistantController(service);
 
   app.post('/api/v1/ai/chat/send', async (request) => {
-    const token = bearerToken(request);
-    const headerPermissions = typeof request.headers['x-permissions'] === 'string'
-      ? request.headers['x-permissions'].split(',').map((permission) => permission.trim()).filter(Boolean)
-      : [];
-    const principal = resolvePrincipal(token)
-      ?? (token && headerPermissions.length > 0
-        ? { subject: token, role: 'ADMIN' as const, permissions: headerPermissions }
-        : token
-          ? { subject: token, role: 'VIEWER' as const, permissions: [] }
-          : undefined);
-    if (!principal) {
-      throw new PlatformError(401, 'UNAUTHORIZED', 'A valid bearer token is required.');
-    }
-    request.auth = principal;
-    if (!principal.permissions.includes(AI_CHAT_PERMISSION) && !principal.permissions.includes('ai:access')) {
-      throw new PlatformError(403, 'FORBIDDEN', 'Insufficient permissions for the requested operation.');
-    }
+    const principal = requirePermission(request, AI_CHAT_PERMISSION);
     const parsed = chatSendSchema.safeParse(request.body);
     if (!parsed.success) {
       throw new PlatformError(400, 'VALIDATION_ERROR', 'Invalid chat payload.');

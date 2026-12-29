@@ -37,7 +37,7 @@ describe('UAT content APIs', () => {
       method: 'POST',
       url: '/api/v1/goals',
       headers,
-      payload: { userId: 'user-01', title: 'Publish 12 videos', target: 12, deadline: '2026-12-31' },
+      payload: { userId: 'test-token', title: 'Publish 12 videos', target: 12, deadline: '2026-12-31' },
     });
     expect(created.statusCode).toBe(200);
     const goal = created.json().data;
@@ -48,7 +48,7 @@ describe('UAT content APIs', () => {
       headers,
       payload: { current: 3 },
     });
-    const listed = await app.inject({ method: 'GET', url: '/api/v1/goals?userId=user-01', headers });
+    const listed = await app.inject({ method: 'GET', url: '/api/v1/goals?userId=test-token', headers });
     const deleted = await app.inject({ method: 'DELETE', url: `/api/v1/goals/${goal.id}`, headers });
 
     expect(updated.json().data).toMatchObject({ id: goal.id, current: 3, target: 12, status: 'ACTIVE' });

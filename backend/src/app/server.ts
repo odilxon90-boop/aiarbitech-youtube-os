@@ -119,7 +119,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerHeirRoutes(app);
   registerGoalsRoutes(app);
   registerAssistantRoutes(app, new AssistantService({ fixedDelayMs: config.NODE_ENV === 'test' ? 0 : undefined }));
-  registerMemoryRoutes(app);
+  registerMemoryRoutes(app, config.NODE_ENV === 'test');
   registerIntelligenceRoutes(app);
   registerVideoRoutes(app);
   registerMusicRoutes(app);

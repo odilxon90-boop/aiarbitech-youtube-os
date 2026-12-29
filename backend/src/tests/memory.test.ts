@@ -125,4 +125,21 @@ describe('memory API endpoints', () => {
       expect(response.statusCode, `DELETE ${url}`).toBe(404);
     }
   });
+
+  it('persists selected preferences for one owner and isolates learning and readback across owners', async () => {
+    const app = await createApp();
+    const other={authorization:'Bearer mock-creator-token-2'};
+    const changed=await app.inject({method:'PUT',url:'/api/v1/memory/preferences',headers:creatorAuth,payload:{
+      stylePreferences:[{id:'owner-private',category:'Tone',value:'My private preference',confidence:0.7}],
+      contentPreferences:[],
+    }});
+    expect(changed.statusCode).toBe(200);
+    expect((await app.inject({method:'GET',url:'/api/v1/memory/preferences',headers:creatorAuth})).json().data.stylePreferences[0].value).toBe('My private preference');
+    expect((await app.inject({method:'GET',url:'/api/v1/memory/preferences',headers:other})).json().data.stylePreferences).toEqual([]);
+    const learn=await app.inject({method:'POST',url:'/api/v1/memory/learn',headers:creatorAuth,payload:{event:'My private learning',result:'test'}});
+    expect(learn.statusCode).toBe(200);
+    const foreign=await app.inject({method:'GET',url:'/api/v1/memory/summary',headers:other});
+    expect(foreign.json().data.learningHistory).toEqual([]);
+    expect((await app.inject({method:'PUT',url:'/api/v1/memory/preferences',headers:other,payload:{stylePreferences:[{id:'x',category:'t',value:'p',confidence:3}],contentPreferences:[]}})).statusCode).toBe(400);
+  });
 });

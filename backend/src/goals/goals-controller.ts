@@ -15,12 +15,12 @@ type GoalBody = Partial<CreateGoalInput> & { type?: string };
 
 const validStatuses: readonly GoalStatus[] = ['ON_TRACK', 'AT_RISK', 'BEHIND', 'ACHIEVED', 'PAUSED', 'ACTIVE'];
 
-function authorizeGoalsRead(request: FastifyRequest): void {
-  requirePermission(request, 'goals:read');
+function authorizeGoalsRead(request: FastifyRequest): string {
+  return requirePermission(request, 'goals:read').subject;
 }
 
-function authorizeGoalsWrite(request: FastifyRequest): void {
-  requirePermission(request, 'goals:write');
+function authorizeGoalsWrite(request: FastifyRequest): string {
+  return requirePermission(request, 'goals:write').subject;
 }
 
 function requiredString(value: unknown, field: string): string {
@@ -57,25 +57,28 @@ export class GoalsController {
   constructor(private readonly service: GoalsService) {}
 
   list(request: FastifyRequest<{ Querystring: GoalQuery }>) {
-    authorizeGoalsRead(request);
-    if (request.query.userId !== undefined && request.query.userId.trim() === '') {
+    const owner = authorizeGoalsRead(request);
+    if (request.query.userId !== undefined && (typeof request.query.userId !== 'string' || request.query.userId.trim() === '')) {
       throw new PlatformError(400, 'BAD_REQUEST', 'userId must not be blank.');
     }
-    return this.service.list(request.query.userId?.trim());
+    if (request.query.userId !== undefined && request.query.userId.trim() !== owner) throw new PlatformError(403, 'FORBIDDEN', 'Goals can only be listed for their owner.');
+    return this.service.list(owner);
   }
 
   get(request: FastifyRequest<{ Params: GoalParams }>) {
-    authorizeGoalsRead(request);
-    return this.service.get(request.params.goalId);
+    const owner = authorizeGoalsRead(request);
+    return this.ownedGoal(request.params.goalId, owner);
   }
 
   create(request: FastifyRequest<{ Body: GoalBody }>) {
-    authorizeGoalsWrite(request);
+    const owner = authorizeGoalsWrite(request);
     const body = request.body;
+    if (!body || typeof body !== 'object') throw new PlatformError(400, 'BAD_REQUEST', 'Goal payload required.');
     const target = nonNegativeNumber(body.target, 'target');
     const current = body.current === undefined ? 0 : nonNegativeNumber(body.current, 'current');
+    if (body.userId !== undefined && body.userId !== owner) throw new PlatformError(403, 'FORBIDDEN', 'Goal ownership cannot be assigned to another user.');
     return this.service.create({
-      userId: typeof body.userId === 'string' && body.userId.trim() ? body.userId.trim() : 'creator-1',
+      userId: owner,
       type: typeof body.type === 'string' && body.type.trim() ? body.type.trim() : 'general',
       title: requiredString(body.title, 'title'),
       target,
@@ -86,8 +89,9 @@ export class GoalsController {
   }
 
   update(request: FastifyRequest<{ Params: GoalParams; Body: GoalBody }>) {
-    authorizeGoalsWrite(request);
+    const owner = authorizeGoalsWrite(request);
     const body = request.body;
+    if (!body || typeof body !== 'object') throw new PlatformError(400, 'BAD_REQUEST', 'Goal payload required.');
     const update: UpdateGoalInput = {};
     if (body.title !== undefined) update.title = requiredString(body.title, 'title');
     if (body.target !== undefined) update.target = nonNegativeNumber(body.target, 'target');
@@ -98,7 +102,7 @@ export class GoalsController {
       throw new PlatformError(400, 'BAD_REQUEST', 'At least one editable goal field is required.');
     }
 
-    const existing = this.service.get(request.params.goalId);
+    const existing = this.ownedGoal(request.params.goalId, owner);
     const target = update.target ?? existing.target;
     const current = update.current ?? existing.current;
     if (current >= target) {
@@ -110,12 +114,19 @@ export class GoalsController {
   }
 
   delete(request: FastifyRequest<{ Params: GoalParams }>) {
-    authorizeGoalsWrite(request);
+    const owner = authorizeGoalsWrite(request);
+    this.ownedGoal(request.params.goalId, owner);
     return this.service.delete(request.params.goalId);
   }
 
+  private ownedGoal(id: string, owner: string) {
+    const goal = this.service.get(id);
+    if (goal.userId !== owner) throw new PlatformError(404, 'NOT_FOUND', 'Goal was not found.');
+    return goal;
+  }
+
   recommendations(request: FastifyRequest) {
-    authorizeGoalsRead(request);
-    return this.service.recommendations();
+    const owner = authorizeGoalsRead(request);
+    return this.service.recommendations(owner);
   }
 }

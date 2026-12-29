@@ -83,19 +83,6 @@ export function resolvePrincipal(token: string | undefined): Principal | undefin
   return MOCK_CREDENTIALS[token];
 }
 
-function resolveLegacyPrincipal(request: FastifyRequest, token: string | undefined): Principal | undefined {
-  const rawPermissions = request.headers['x-permissions'];
-  if (!token || typeof rawPermissions !== 'string' || rawPermissions.trim() === '') {
-    return undefined;
-  }
-
-  return {
-    subject: token,
-    role: 'ADMIN',
-    permissions: rawPermissions.split(',').map((permission) => permission.trim()).filter(Boolean),
-  };
-}
-
 function hasPermission(principal: Principal, permission: string): boolean {
   if (principal.permissions.includes(permission)) {
     return true;
@@ -109,8 +96,17 @@ function hasPermission(principal: Principal, permission: string): boolean {
  * Returns the resolved principal for the request handler to use.
  */
 export function requirePermission(request: FastifyRequest, permission: string): Principal {
-  const token = bearerToken(request);
-  const principal = resolvePrincipal(token) ?? resolveLegacyPrincipal(request, token);
+  // Only the server authentication middleware may determine the principal.
+  // A request header is never an authority for a verified JWT.
+  const authenticated = request.auth;
+  const principal: Principal | undefined = authenticated && 'sub' in authenticated
+    ? {
+        subject: authenticated.sub,
+        role: ['ADMIN', 'PRESIDENT', 'HEIR'].includes(authenticated.role.toUpperCase()) ? 'ADMIN'
+          : authenticated.role.toUpperCase() === 'CREATOR' ? 'CREATOR' : 'VIEWER',
+        permissions: authenticated.permissions,
+      }
+    : authenticated;
   if (!principal) {
     throw new PlatformError(401, 'UNAUTHORIZED', 'A valid bearer token is required.');
   }
@@ -121,6 +117,5 @@ export function requirePermission(request: FastifyRequest, permission: string): 
       'Insufficient permissions for the requested operation.',
     );
   }
-  request.auth = principal;
   return principal;
 }

@@ -1,27 +1,12 @@
-import {
-  type MemorySummary,
-  type PreferencesPayload,
-  type DecisionHistoryResponse,
-  type LearningHistoryResponse,
-  getMemorySummary,
-  getPreferences,
-  replacePreferences,
-  getDecisions,
-  addLearningEntry,
-} from './memory-service.js';
+import { type PreferencesPayload, MemoryService } from './memory-service.js';
 
-export interface MemoryController {
-  getSummary(): Promise<MemorySummary>;
-  getPreferences(): Promise<PreferencesPayload>;
-  updatePreferences(payload: PreferencesPayload): Promise<PreferencesPayload>;
-  getDecisions(): Promise<DecisionHistoryResponse>;
-  addLearning(entry: { event: string; result: string }): Promise<LearningHistoryResponse>;
+export function createMemoryController(seedFixtures = false) {
+  const service = new MemoryService(seedFixtures);
+  return {
+    getSummary: (owner: string) => service.getMemorySummary(owner),
+    getPreferences: (owner: string) => service.getPreferences(owner),
+    updatePreferences: (owner: string, payload: PreferencesPayload) => service.replacePreferences(owner, payload),
+    getDecisions: (owner: string) => service.getDecisions(owner),
+    addLearning: (owner: string, entry: { event: string; result: string }) => service.addLearningEntry(owner, entry),
+  };
 }
-
-export const memoryController: MemoryController = {
-  getSummary: () => getMemorySummary(),
-  getPreferences: () => getPreferences(),
-  updatePreferences: (payload) => replacePreferences(payload),
-  getDecisions: () => getDecisions(),
-  addLearning: (entry) => addLearningEntry(entry),
-};

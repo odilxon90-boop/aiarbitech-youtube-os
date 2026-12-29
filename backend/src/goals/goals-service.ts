@@ -86,9 +86,9 @@ export class GoalsService {
     return { id, deleted: true };
   }
 
-  recommendations(): { goals: readonly Goal[]; recommendations: readonly GoalRecommendation[] } {
+  recommendations(userId?: string): { goals: readonly Goal[]; recommendations: readonly GoalRecommendation[] } {
     return {
-      goals: goalsStore.slice(0, 4),
+      goals: this.list(userId).slice(0, 4),
       recommendations: [
         { id: 'gr-1', category: 'STEPS', title: 'Break subscriber goal into weekly targets', detail: 'Aim for 175 subscribers per week.' },
         { id: 'gr-2', category: 'STEPS', title: 'Review lagging KPI every Friday', detail: 'Track progress and adjust content mix.' },
