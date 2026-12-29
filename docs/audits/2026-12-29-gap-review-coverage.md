@@ -1,6 +1,6 @@
 # Frozen 23-gap review coverage — 2026-12-29
 
-All 23 historical gap identities have a repository inventory. A tighter measure, targeted verified partial evidence, currently covers 6/23 (26%). The other 17 remain inventoried, with general baseline component tests but not this targeted functional/ownership review. None is called production complete. This is not a measure of production readiness.
+All 23 historical gap identities have a repository inventory. A tighter measure, targeted verified partial evidence, currently covers 7/23 (30%). The other 16 remain inventoried, with general baseline component tests but not this targeted functional/ownership review. None is called production complete. This is not a measure of production readiness.
 
 | Gap | Requirement | Targeted review evidence |
 |---|---|---|
@@ -23,9 +23,9 @@ All 23 historical gap identities have a repository inventory. A tighter measure,
 | 17 | Governance Permission Matrix | Partial: authenticated principal authoritative; spoofed permissions denied |
 | 18 | AI Director / Global AI Core Sync | Inventory, actual authorized integration open |
 | 19 | AI Workflow Engine | Partial: unique IDs, owner-scoped transitions/history; actual jobs open |
-| 20 | AI Prompt Registry | Inventory, targeted review open |
+| 20 | AI Prompt Registry | Partial: test-only isolated registry, validated versions and inactive runtime |
 | 21 | Creator Onboarding | Inventory, targeted review open |
 | 22 | Creator Success Score | Inventory, targeted review open |
 | 23 | Creator Twin | Inventory, targeted review open |
 
-Evidence: [security](2026-12-29-security-conformance.md), [workflow and video](2026-12-29-workflow-video-isolation.md), [cache](2026-12-29-cache-isolation.md). Shared API cache hardening benefits all modules, but is not counted as complete review of all 23. No live channel, MCN, AI media, billing, or settlement activation; see [MCN readiness](../MCN_REVENUE_MODEL_READINESS.md).
+Evidence: [security](2026-12-29-security-conformance.md), [workflow and video](2026-12-29-workflow-video-isolation.md), [cache](2026-12-29-cache-isolation.md), [prompt registry](2026-12-29-prompt-registry-isolation.md). Shared API cache hardening benefits all modules, but is not counted as complete review of all 23. No live channel, MCN, AI media, billing, or settlement activation; see [MCN readiness](../MCN_REVENUE_MODEL_READINESS.md).
