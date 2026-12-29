@@ -133,7 +133,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerOnboardingRoutes(app, config.NODE_ENV === 'test');
   registerSuccessScoreRoutes(app, config.NODE_ENV === 'test');
   registerTwinRoutes(app, config.NODE_ENV === 'test');
-  registerGatewayRoutes(app);
+  registerGatewayRoutes(app, config.NODE_ENV === 'test');
   registerPermissionRoutes(app);
   registerJourneyRoutes(app, config.NODE_ENV === 'test');
   registerYouTubeRoutes(app, config.NODE_ENV === 'test');

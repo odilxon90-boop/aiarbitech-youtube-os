@@ -51,8 +51,9 @@ function reply({ res, body }, { status = 200, modify = x => x, headers = {} } = 
 
 test('actual disposable HTTP exchange accepts ready and not-ready without external verification', async () => {
   await withListener(view => reply(view, { status: view.seen.size === 1 ? 200 : 503 }), async ({ probe, calls }) => {
-    const r1 = await probe.check({ platformKey });
-    const r2 = await probe.check({ platformKey });
+    // Positive receipts allow CI scheduling headroom within the existing 5000ms contract.
+    const r1 = await probe.check({ platformKey, timeoutMs: 3000 });
+    const r2 = await probe.check({ platformKey, timeoutMs: 3000 });
     assert.equal(r1.candidateObservation, 'ready');
     assert.equal(r2.candidateObservation, 'not_ready');
     for (const result of [r1, r2]) {
