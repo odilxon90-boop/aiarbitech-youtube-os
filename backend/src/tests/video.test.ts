@@ -120,4 +120,17 @@ describe('video API endpoints', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json().error.code).toBe('NOT_FOUND');
   });
+
+  it('stores a generated preview for its owner and prevents cross-owner script/project access', async()=>{
+    const app=await createApp(),other={authorization:'Bearer mock-creator-token-2'};
+    const created=await app.inject({method:'POST',url:'/api/v1/video/generate',headers:creatorAuth,payload:{topic:'My private draft',style:'Documentary',length:'30 sec'}});
+    expect(created.statusCode).toBe(200);
+    const script=created.json().data.script;
+    expect(script.generationMode).toBe('TEMPLATE_PREVIEW');
+    expect((await app.inject({method:'GET',url:'/api/v1/video/script/'+script.id,headers:creatorAuth})).json().data.topic).toBe('My private draft');
+    expect((await app.inject({method:'GET',url:'/api/v1/video/script/'+script.id,headers:other})).statusCode).toBe(404);
+    expect((await app.inject({method:'GET',url:'/api/v1/video/projects',headers:other})).json().data.projects).toEqual([]);
+    expect((await app.inject({method:'GET',url:'/api/v1/video/projects/project-1',headers:other})).statusCode).toBe(404);
+    expect((await app.inject({method:'POST',url:'/api/v1/video/generate',headers:other,payload:{topic:99,style:'x',length:'10s'}})).statusCode).toBe(400);
+  });
 });

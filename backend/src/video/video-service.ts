@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 export interface VideoIdea {
   id: string;
   title: string;
@@ -14,6 +15,7 @@ export interface VideoScript {
   style: string;
   length: string;
   outline: string[];
+  generationMode?: 'TEMPLATE_PREVIEW';
 }
 
 export interface VideoProject {
@@ -51,32 +53,39 @@ const projects: VideoProject[] = [
 ];
 
 export class VideoService {
+  private readonly scriptsByOwner = new Map<string, VideoScript[]>();
+  constructor(private readonly seedFixtures = false) {}
+  private ownerScripts(owner: string): VideoScript[] {
+    const existing=this.scriptsByOwner.get(owner);
+    if(existing) return existing;
+    const initial=this.seedFixtures&&owner==='creator-1'?structuredClone(scripts):[];
+    this.scriptsByOwner.set(owner,initial);
+    return initial;
+  }
   ideas(genre?: string): readonly VideoIdea[] {
     const normalizedGenre = genre?.trim().toLowerCase();
     return normalizedGenre
       ? videoIdeas.filter((idea) => idea.genre.toLowerCase() === normalizedGenre)
       : videoIdeas;
   }
-
-  getScript(scriptId: string): VideoScript | undefined {
-    return scripts.find((script) => script.id === scriptId);
+  getScript(owner:string,scriptId: string): VideoScript | undefined {
+    const found=this.ownerScripts(owner).find(script=>script.id===scriptId);
+    return found?structuredClone(found):undefined;
   }
-
-  generateScript(topic: string, style: string, length: string): VideoScript {
-    return {
-      id: `script-${Date.now()}`,
-      topic,
-      style,
-      length,
+  generateScript(owner:string,topic: string, style: string, length: string): VideoScript {
+    const result:VideoScript={
+      id: randomUUID(), topic, style, length, generationMode:'TEMPLATE_PREVIEW',
       outline: ['Hook', 'Problem', 'Solution', 'Examples', 'CTA'],
     };
+    const records=this.ownerScripts(owner);
+    records.unshift(result);
+    records.splice(100);
+    return structuredClone(result);
   }
-
-  listProjects(): readonly VideoProject[] {
-    return projects;
+  listProjects(owner:string): readonly VideoProject[] {
+    return this.seedFixtures&&owner==='creator-1'?structuredClone(projects):[];
   }
-
-  getProject(projectId: string): VideoProject | undefined {
-    return projects.find((project) => project.id === projectId);
+  getProject(owner:string,projectId: string): VideoProject | undefined {
+    return this.listProjects(owner).find(project=>project.id===projectId);
   }
 }

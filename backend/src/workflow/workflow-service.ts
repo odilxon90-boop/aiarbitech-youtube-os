@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { PlatformError } from '../shared/errors.js';
 export type WorkflowStage = 'IDEA' | 'SCRIPT' | 'MUSIC' | 'VIDEO' | 'THUMBNAIL' | 'QUALITY' | 'PUBLISH';
 export type StageStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'PAUSED';
 export type WorkflowStatus = 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'CANCELLED' | 'FAILED';
@@ -17,6 +19,7 @@ export interface Workflow {
   stages: readonly WorkflowStageState[];
   logs: readonly string[];
   createdAt: string;
+  executionMode: 'MOCK_ONLY';
 }
 export interface WorkflowHistoryEntry {
   id: string;
@@ -51,7 +54,7 @@ const workflowSeeds: readonly [string, string, string, WorkflowStatus, WorkflowS
   ['workflow-05', 'user-08', 'Weekly roundup', 'CANCELLED', 'SCRIPT', 14],
 ];
 const workflows: Workflow[] = workflowSeeds.map(([id, userId, title, status, currentStage, progress], index) => ({
-  id, userId, title, status, currentStage, progress,
+  id, userId, title, status, currentStage, progress, executionMode: 'MOCK_ONLY',
   stages: stageStates(currentStage, status),
   logs: [`Mock workflow initialized.`, `Mock ${currentStage!.toLowerCase()} stage status: ${status}.`],
   createdAt: `2026-08-09T${String(10 + index).padStart(2, '0')}:00:00.000Z`,
@@ -65,46 +68,52 @@ const history: readonly WorkflowHistoryEntry[] = Array.from({ length: 12 }, (_, 
 }));
 
 export class WorkflowService {
-  private counter = workflows.length;
+  private readonly workflows: Workflow[];
+  private readonly history: WorkflowHistoryEntry[];
+  constructor(seedFixtures = false) {
+    this.workflows = seedFixtures ? structuredClone(workflows) : [];
+    this.history = seedFixtures ? structuredClone([...history]) : [];
+  }
   start(userId: string, title: string): Workflow {
-    this.counter += 1;
     const workflow: Workflow = {
-      id: `workflow-${String(this.counter).padStart(2, '0')}`, userId, title, status: 'RUNNING', currentStage: 'IDEA', progress: 0,
-      stages: stageStates('IDEA', 'RUNNING'),
-      logs: ['Mock workflow started.', 'IDEA stage is running with a 1 second mock execution estimate.'],
+      id: randomUUID(), userId, title, status: 'RUNNING', currentStage: 'IDEA', progress: 0,
+      executionMode: 'MOCK_ONLY', stages: stageStates('IDEA', 'RUNNING'),
+      logs: ['Mock workflow started; no real job submitted.'],
       createdAt: new Date().toISOString(),
     };
-    workflows.unshift(workflow);
+    this.workflows.unshift(workflow);
+    this.record(workflow.id, 'WORKFLOW_STARTED', 'Mock workflow accepted.');
+    return structuredClone(workflow);
+  }
+  status(id: string, owner: string): Workflow { return structuredClone(this.findOwned(id, owner)); }
+  historyForUser(owner: string): readonly WorkflowHistoryEntry[] {
+    const owned = new Set(this.workflows.filter(item=>item.userId===owner).map(item=>item.id));
+    return structuredClone(this.history.filter(entry=>owned.has(entry.workflowId)).slice(0,500));
+  }
+  pause(id: string, owner: string): Workflow { return this.transition(id, owner, 'PAUSED'); }
+  resume(id: string, owner: string): Workflow { return this.transition(id, owner, 'RUNNING'); }
+  cancel(id: string, owner: string): Workflow { return this.transition(id, owner, 'CANCELLED'); }
+  private findOwned(id: string, owner: string): Workflow {
+    const workflow = this.workflows.find(item => item.id === id && item.userId === owner);
+    if (!workflow) throw new PlatformError(404, 'NOT_FOUND', 'Workflow not found.');
     return workflow;
   }
-  status(id: string): Workflow { return this.find(id); }
-  historyForUser(userId?: string): readonly WorkflowHistoryEntry[] {
-    return userId ? history.filter((entry) => this.find(entry.workflowId).userId === userId) : history;
+  private record(workflowId:string,event:string,detail:string) {
+    this.history.unshift({id:randomUUID(),workflowId,timestamp:new Date().toISOString(),event,detail});
   }
-  pause(id: string): Workflow { return this.transition(id, 'PAUSED'); }
-  resume(id: string): Workflow { return this.transition(id, 'RUNNING'); }
-  cancel(id: string): Workflow { return this.transition(id, 'CANCELLED'); }
-  private find(id: string): Workflow {
-    const workflow = workflows.find((item) => item.id === id);
-    if (!workflow) throw new Error(`Workflow ${id} was not found.`);
-    return workflow;
-  }
-  private transition(id: string, status: WorkflowStatus): Workflow {
-    const workflow = this.find(id);
+  private transition(id: string, owner: string, status: WorkflowStatus): Workflow {
+    const workflow = this.findOwned(id, owner);
     const allowedTransitions: Readonly<Record<WorkflowStatus, readonly WorkflowStatus[]>> = {
-      RUNNING: ['PAUSED', 'CANCELLED'],
-      PAUSED: ['RUNNING', 'CANCELLED'],
-      COMPLETED: [],
-      CANCELLED: [],
-      FAILED: [],
+      RUNNING: ['PAUSED', 'CANCELLED'], PAUSED: ['RUNNING', 'CANCELLED'],
+      COMPLETED: [], CANCELLED: [], FAILED: [],
     };
     if (!allowedTransitions[workflow.status].includes(status)) {
-      throw new PlatformError(409, 'INVALID_WORKFLOW_TRANSITION', `Workflow ${id} cannot transition from ${workflow.status} to ${status}.`);
+      throw new PlatformError(409, 'INVALID_WORKFLOW_TRANSITION', 'Invalid mock workflow transition.');
     }
     workflow.status = status;
     workflow.stages = stageStates(workflow.currentStage, status);
     workflow.logs = [...workflow.logs, `Mock workflow ${status.toLowerCase()}.`];
-    return workflow;
+    this.record(id, status==='RUNNING'?'WORKFLOW_RESUMED':`WORKFLOW_${status}`, 'Mock transition recorded; no external action.');
+    return structuredClone(workflow);
   }
 }
-import { PlatformError } from '../shared/errors.js';
