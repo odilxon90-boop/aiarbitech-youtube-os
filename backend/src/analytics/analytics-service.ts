@@ -1,3 +1,5 @@
+import { PlatformError } from '../shared/errors.js';
+
 // Creator Analytics Center service. Mock data only: 30 days of history, 12 videos,
 // audience geography, and device breakdown. No real YouTube Analytics integration.
 
@@ -196,5 +198,7 @@ export async function getAnalyticsPerformance(): Promise<AnalyticsPerformance> {
 }
 
 export async function getAnalyticsOverview(channel = 'channel-1', range: 'week' | 'month' = 'week') {
-  return LEGACY_OVERVIEW.find((item) => item.channel === channel && item.dateRange === range) ?? LEGACY_OVERVIEW[0]!;
+  const overview = LEGACY_OVERVIEW.find((item) => item.channel === channel && item.dateRange === range);
+  if (!overview) throw new PlatformError(404, 'ANALYTICS_CHANNEL_NOT_FOUND', 'Analytics is not available for this channel and range.');
+  return structuredClone(overview);
 }

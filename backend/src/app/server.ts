@@ -112,8 +112,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerAuthRoutes(app, new AuthController(jwtService, getBootstrapAdminCredentials(config)));
   registerPlatformRoutes(app, config, globalEcosystemClient);
   registerRegistrationRoutes(app);
-  registerDashboardRoutes(app);
-  registerAnalyticsRoutes(app);
+  registerDashboardRoutes(app, config.NODE_ENV === 'test');
+  registerAnalyticsRoutes(app, config.NODE_ENV === 'test');
   registerQualityRoutes(app);
   registerPresidentRoutes(app);
   registerHeirRoutes(app);

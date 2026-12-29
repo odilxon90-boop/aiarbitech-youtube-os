@@ -1,14 +1,14 @@
 # Frozen 23-gap review coverage — 2026-12-29
 
-All 23 historical gap identities have a repository inventory. A tighter measure, targeted verified partial evidence, currently covers 7/23 (30%). The other 16 remain inventoried, with general baseline component tests but not this targeted functional/ownership review. None is called production complete. This is not a measure of production readiness.
+All 23 historical gap identities have a repository inventory. A tighter measure, targeted verified partial evidence, currently covers 9/23 (39%). The other 14 remain inventoried, with general baseline component tests but not this targeted functional/ownership review. None is called production complete. This is not a measure of production readiness.
 
 | Gap | Requirement | Targeted review evidence |
 |---|---|---|
 | 1 | Bounded Context | Inventory, targeted review open |
 | 2 | API contract | Inventory, actual Core binding open |
-| 3 | Creator Dashboard | Inventory, targeted review open |
+| 3 | Creator Dashboard | Partial: non-test fixture metrics fail closed after auth; real data pending |
 | 4 | Creator AI Assistant | Inventory, targeted review open |
-| 5 | Creator Analytics Center | Inventory, targeted review open |
+| 5 | Creator Analytics Center | Partial: non-test fixtures unavailable and unknown channel/range rejected |
 | 6 | Creator Goal Center | Partial: verified owner-scoped goal mutations/readback |
 | 7 | Creator Workflow Center | Partial: verified scoped workflow starts, reads, history |
 | 8 | Creator Memory Center | Partial: verified owner state and app separation |
@@ -28,4 +28,4 @@ All 23 historical gap identities have a repository inventory. A tighter measure,
 | 22 | Creator Success Score | Inventory, targeted review open |
 | 23 | Creator Twin | Inventory, targeted review open |
 
-Evidence: [security](2026-12-29-security-conformance.md), [workflow and video](2026-12-29-workflow-video-isolation.md), [cache](2026-12-29-cache-isolation.md), [prompt registry](2026-12-29-prompt-registry-isolation.md). Shared API cache hardening benefits all modules, but is not counted as complete review of all 23. No live channel, MCN, AI media, billing, or settlement activation; see [MCN readiness](../MCN_REVENUE_MODEL_READINESS.md).
+Evidence: [security](2026-12-29-security-conformance.md), [workflow and video](2026-12-29-workflow-video-isolation.md), [cache](2026-12-29-cache-isolation.md), [prompt registry](2026-12-29-prompt-registry-isolation.md), [creator data](2026-12-29-creator-metrics-boundaries.md). Shared API cache hardening benefits all modules, but is not counted as complete review of all 23. No live channel, MCN, AI media, billing, or settlement activation; see [MCN readiness](../MCN_REVENUE_MODEL_READINESS.md).
