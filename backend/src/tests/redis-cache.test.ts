@@ -282,22 +282,28 @@ describe('Cache Middleware (Integration)', () => {
     expect([undefined]).toContain(cacheHeader);
   });
 
-  it('should bypass cache with no-cache query param', async () => {
-    if (!app) {
-      console.log('Skipping test - app not available');
-      return;
-    }
-
-    const response1 = await app.inject({
+  it('returns an uncached response to a creator with dashboard access', async () => {
+    if (!app) throw new Error('Cache test application did not start');
+    const response = await app.inject({
       method: 'GET',
       url: '/api/v1/dashboard/summary?no-cache=true',
-      headers: {
-        Authorization: 'Bearer test-token',
-      },
+      headers: { authorization: 'Bearer mock-creator-token' },
     });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['x-cache']).toBeUndefined();
+    expect(response.json().data.aiStatus.level).toBeDefined();
+  });
 
-    expect([200, 401]).toContain(response1.statusCode);
-    // no-cache param should bypass cache layer
+  it('still requires dashboard access when no-cache is requested', async () => {
+    if (!app) throw new Error('Cache test application did not start');
+    const url = '/api/v1/dashboard/summary?no-cache=true';
+    const denied = await app.inject({
+      method: 'GET', url, headers: { authorization: 'Bearer test-token' },
+    });
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().error.code).toBe('FORBIDDEN');
+    expect(denied.headers['x-cache']).toBeUndefined();
+    expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
   });
 });
 

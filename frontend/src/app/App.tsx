@@ -1,3 +1,4 @@
+import { PublicSite, isPublicRoute, publicHref, workspaceHref } from '../public-site/PublicSite';
 import { AppShell } from './AppShell';
 import { GlobalEcosystemHomePage } from '../pages/GlobalEcosystemHomePage';
 import { CreatorDashboard } from '../pages/CreatorDashboard';
@@ -24,7 +25,9 @@ export interface AppProps {
 }
 
 export function App(_props: AppProps) {
-  const path = window.location.pathname.replace(/^\/youtube-os/, '');
+  const publicRoute = isPublicRoute(window.location.pathname);
+  if (publicRoute) return <PublicSite route={publicRoute} />;
+  const path = window.location.pathname.replace(/^\/youtube-os(?=\/|$)/, '').replace(/\/+$/, '') || '/';
   const isCreatorRoute = path === '' || path === '/' || path === '/creator';
   const page = isCreatorRoute ? <CreatorDashboard />
     : path === '/president' ? <PresidentPanelPage />
@@ -44,5 +47,5 @@ export function App(_props: AppProps) {
     : path === '/wallet' ? <WalletPage />
     : path === '/settings' ? <SettingsPage />
     : <GlobalEcosystemHomePage />;
-  return <AppShell>{page}</AppShell>;
+  return <AppShell>{import.meta.env.MODE === 'clone-preview' && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/20 bg-slate-950 px-5 py-3 text-sm text-amber-100"><span>Development preview · YouTube OS repository workspace · no API connection or publishing</span><div className="flex flex-wrap gap-4"><a className="underline" href={publicHref('home')}>Creator AI home</a><a className="underline" href={workspaceHref('creator')}>Dashboard</a><a className="underline" href={workspaceHref('workflow')}>Workflow</a><a className="underline" href={workspaceHref('assistant')}>AI Assistant</a><a className="underline" href={workspaceHref('analytics')}>Analytics</a></div></div>}{page}</AppShell>;
 }

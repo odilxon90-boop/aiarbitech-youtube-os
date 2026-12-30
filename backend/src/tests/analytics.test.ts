@@ -107,7 +107,7 @@ describe('analytics permission checks', () => {
   });
 
   it('throws 403 when the token lacks the required permission', () => {
-    const request = { headers: { authorization: 'Bearer mock-viewer-token' } } as never;
+    const request = { headers: {}, auth: resolvePrincipal('mock-viewer-token') } as never;
     expect(() => requirePermission(request, 'analytics:read')).toThrowError(/insufficient permissions/i);
   });
 });

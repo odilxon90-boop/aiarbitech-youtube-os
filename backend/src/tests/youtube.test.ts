@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp, NoopLogger } from '../app/server.js';
 import { loadEnvironment } from '../config/environment.js';
 import { YouTubeRealClient } from '../youtube/youtube-real-client.js';
@@ -35,6 +35,21 @@ describe('YouTube API integration', () => {
     });
     expect(JSON.stringify(new YouTubeService({ YOUTUBE_API_KEY: 'secret-key' }).status())).not.toContain('secret-key');
   });
+  it('keeps both unconfigured and incomplete OAuth reads offline', async () => {
+    const send = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network request'));
+    try {
+      for (const config of [{}, { YOUTUBE_CLIENT_ID: 'fixture', YOUTUBE_CLIENT_SECRET: 'fixture' }]) {
+        const service = new YouTubeService(config);
+        expect(service.status()).toMatchObject({ mode: 'MOCK_FALLBACK', readConfigured: false });
+        expect((await service.getChannelMetadata('fixture')).title).toBe('Mock Channel fixture');
+        expect((await service.listVideos('fixture', 1))).toHaveLength(1);
+      }
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      send.mockRestore();
+    }
+  });
+
   it('falls back to mock channel metadata when credentials are absent', async () => {
     const app = await createApp();
     const response = await app.inject({ method: 'GET', url: '/api/v1/youtube/channels/channel-01', headers: { authorization: 'Bearer legacy-youtube-token', 'x-permissions': 'videos:read' } });

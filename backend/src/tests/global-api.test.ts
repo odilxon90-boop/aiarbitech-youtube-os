@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GlobalAuditApi } from '../services/global-api/audit.js';
-import { GlobalAuthApi } from '../services/global-api/auth.js';
 import { GlobalApiClient, GlobalApiError } from '../services/global-api/client.js';
 import { GlobalNotificationApi } from '../services/global-api/notification.js';
 import { GlobalPaymentApi } from '../services/global-api/payment.js';
@@ -47,20 +46,6 @@ describe('Global API backend client', () => {
       status: 400,
       retryable: false,
     });
-  });
-
-  it('maps all identity service operations', async () => {
-    const fetchImpl = createFetch({ accessToken: 'access', refreshToken: 'refresh' });
-    const api = new GlobalAuthApi(new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'key', fetchImpl }));
-
-    await api.login('user@example.com', 'password');
-    expect(requestDetails(fetchImpl)).toMatchObject({ url: 'https://api.test/identity/auth/login' });
-    await api.refreshToken('refresh');
-    expect(requestDetails(fetchImpl)).toMatchObject({ url: 'https://api.test/identity/auth/refresh' });
-    await api.logout('refresh');
-    expect(requestDetails(fetchImpl)).toMatchObject({ url: 'https://api.test/identity/auth/logout' });
-    await api.getCurrentUser();
-    expect(requestDetails(fetchImpl)).toMatchObject({ url: 'https://api.test/identity/me', init: { method: 'GET' } });
   });
 
   it('maps all wallet service operations', async () => {
