@@ -5,6 +5,7 @@ import type { JwtClaims } from '../auth/jwt.service.js';
 declare module 'fastify' {
   interface FastifyRequest {
     auth?: Principal | JwtClaims;
+    testPrincipal?: Principal;
   }
 }
 
@@ -80,20 +81,21 @@ export function bearerToken(request: FastifyRequest): string | undefined {
 
 export function resolvePrincipal(token: string | undefined): Principal | undefined {
   if (!token) return undefined;
-  return MOCK_CREDENTIALS[token];
+  return Object.hasOwn(MOCK_CREDENTIALS, token) ? MOCK_CREDENTIALS[token] : undefined;
 }
 
-function resolveLegacyPrincipal(request: FastifyRequest, token: string | undefined): Principal | undefined {
-  const rawPermissions = request.headers['x-permissions'];
-  if (!token || typeof rawPermissions !== 'string' || rawPermissions.trim() === '') {
-    return undefined;
-  }
+function verifiedPrincipal(request: FastifyRequest): Principal | undefined {
+  const auth = request.auth;
+  if (!auth) return undefined;
+  if ('subject' in auth) return auth;
+  if (auth.tokenUse !== 'access') return undefined;
+  if (request.testPrincipal) return request.testPrincipal;
 
-  return {
-    subject: token,
-    role: 'ADMIN',
-    permissions: rawPermissions.split(',').map((permission) => permission.trim()).filter(Boolean),
-  };
+  // Only the local JWT middleware populates auth here. Global roles are never translated.
+  const role = auth.role === 'Admin' || auth.role === 'ADMIN' ? 'ADMIN'
+    : auth.role === 'Creator' || auth.role === 'CREATOR' ? 'CREATOR'
+    : 'VIEWER';
+  return { subject: auth.sub, role, permissions: auth.permissions };
 }
 
 function hasPermission(principal: Principal, permission: string): boolean {
@@ -109,8 +111,7 @@ function hasPermission(principal: Principal, permission: string): boolean {
  * Returns the resolved principal for the request handler to use.
  */
 export function requirePermission(request: FastifyRequest, permission: string): Principal {
-  const token = bearerToken(request);
-  const principal = resolvePrincipal(token) ?? resolveLegacyPrincipal(request, token);
+  const principal = verifiedPrincipal(request);
   if (!principal) {
     throw new PlatformError(401, 'UNAUTHORIZED', 'A valid bearer token is required.');
   }
@@ -121,6 +122,5 @@ export function requirePermission(request: FastifyRequest, permission: string): 
       'Insufficient permissions for the requested operation.',
     );
   }
-  request.auth = principal;
   return principal;
 }

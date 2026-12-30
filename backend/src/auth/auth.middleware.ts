@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { JwtClaims, JwtService } from './jwt.service.js';
+import { resolvePrincipal } from '../shared/auth.js';
 import { PlatformError } from '../shared/errors.js';
 
 export function registerJwtAuthentication(
@@ -8,8 +9,10 @@ export function registerJwtAuthentication(
   allowLegacyTestTokens = false,
 ): void {
   app.decorateRequest('auth', undefined);
+  if (allowLegacyTestTokens) app.decorateRequest('testPrincipal', undefined);
   app.addHook('onRequest', async (request) => {
-    if (request.url.startsWith('/api/v1/auth/login') || request.url.startsWith('/api/v1/auth/refresh')) return;
+    const path = request.url.split('?')[0];
+    if (path === '/api/v1/auth/login' || path === '/api/v1/auth/refresh') return;
     const authorization = request.headers.authorization;
     if (!authorization) return;
     const match = /^Bearer\s+(.+)$/i.exec(authorization);
@@ -32,6 +35,8 @@ export function registerJwtAuthentication(
         .split(',')
         .map((permission) => permission.trim())
         .filter(Boolean);
+      const fixture = resolvePrincipal(legacyToken);
+      if (fixture) request.testPrincipal = fixture;
       request.auth = {
         sub: 'test-user',
         email: 'test@youtubeos.local',
