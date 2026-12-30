@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GlobalAuditApi } from '../services/global-api/audit';
-import { GlobalAuthApi } from '../services/global-api/auth';
+import { previewIdentity } from '../services/global-api/auth';
 import { GlobalApiClient, GlobalApiError } from '../services/global-api/client';
 import { GlobalNotificationApi } from '../services/global-api/notification';
 import { GlobalPaymentApi } from '../services/global-api/payment';
@@ -46,18 +46,15 @@ describe('Global API frontend client', () => {
     await expect(client.delete('/protected')).rejects.toBeInstanceOf(GlobalApiError);
   });
 
-  it('maps all identity service operations', async () => {
-    const fetchImpl = createFetch({ accessToken: 'access', refreshToken: 'refresh' });
-    const api = new GlobalAuthApi(new GlobalApiClient({ baseURL: 'https://api.test', apiKey: 'key', fetchImpl }));
-
-    await api.login('user@example.com', 'password');
-    expect(requestDetails(fetchImpl)).toMatchObject({ url: 'https://api.test/identity/auth/login' });
-    await api.refreshToken('refresh');
-    expect(requestDetails(fetchImpl)).toMatchObject({ url: 'https://api.test/identity/auth/refresh' });
-    await api.logout('refresh');
-    expect(requestDetails(fetchImpl)).toMatchObject({ url: 'https://api.test/identity/auth/logout' });
-    await api.getCurrentUser();
-    expect(requestDetails(fetchImpl)).toMatchObject({ url: 'https://api.test/identity/me', init: { method: 'GET' } });
+  it('keeps identity disabled without invoking fetch', () => {
+    const send = vi.fn();
+    vi.stubGlobal('fetch', send);
+    try {
+      expect(previewIdentity()).toMatchObject({ status: 'disabled' });
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('maps all wallet service operations', async () => {

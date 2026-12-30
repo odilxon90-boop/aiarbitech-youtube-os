@@ -19,6 +19,12 @@ describe('Creator AI public reconstruction', ()=>{
     vi.stubGlobal('window',{location:{pathname},localStorage:{getItem:()=>null}});
     const html=renderToStaticMarkup(<App/>);
     expect(html).toContain(content!);
-    if(pathname!=='/') expect(html).toContain('disabled');
+    if (pathname !== '/') {
+      const inputs = html.match(/<input\b[^>]*>/g) ?? [];
+      expect(inputs.length).toBeGreaterThan(0);
+      for (const input of inputs) expect(input).toMatch(/\sdisabled(?:=|\s|>)/);
+      expect(html).toMatch(/<button type="button" class="cp-auth-submit"/);
+      expect(html).not.toMatch(/<form[^>]*\saction=|type="submit"|\/api\/v1\/auth\//);
+    }
   });
 });
