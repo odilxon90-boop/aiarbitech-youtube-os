@@ -73,7 +73,7 @@ export class YouTubeService {
       (this.configuration.oauthClient && this.configuration.refreshToken);
     const mode = this.configuration.apiKey
       ? 'API_KEY'
-      : uploadConfigured || this.configuration.oauthClient
+      : uploadConfigured
         ? 'OAUTH'
         : 'MOCK_FALLBACK';
 
@@ -88,6 +88,7 @@ export class YouTubeService {
   }
 
   async getChannelMetadata(channelId: string): Promise<YouTubeChannelMetadata> {
+    if (!this.client.isConfiguredForRead()) return fallbackChannel(channelId);
     try {
       return await this.client.getChannelMetadata(channelId);
     } catch {
@@ -96,6 +97,7 @@ export class YouTubeService {
   }
 
   async listVideos(channelId: string, maxResults = 10): Promise<readonly YouTubeVideoSummary[]> {
+    if (!this.client.isConfiguredForRead()) return fallbackVideoList(channelId).slice(0, maxResults);
     try {
       return await this.client.listVideos(channelId, maxResults);
     } catch {

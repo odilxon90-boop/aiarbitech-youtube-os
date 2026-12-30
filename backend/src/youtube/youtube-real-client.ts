@@ -105,7 +105,7 @@ export class YouTubeRealClient {
   }
 
   isConfiguredForRead(): boolean {
-    return Boolean(this.options.apiKey || this.options.accessToken || (this.options.clientId && this.options.clientSecret));
+    return Boolean(this.options.apiKey || this.options.accessToken || (this.options.clientId && this.options.clientSecret && this.options.refreshToken));
   }
 
   async getChannelMetadata(channelId: string): Promise<YouTubeChannelMetadata> {
