@@ -51,10 +51,13 @@ export const identityContract = {
     } as const;
   },
   readLogin(response: unknown) {
-    return unpack(pair.extend({ user }), response);
+    const result = unpack(pair.extend({ user }), response);
+    if (result.accessToken === result.refreshToken) throw new Error('Invalid Identity contract');
+    return result;
   },
   readRefresh(response: unknown, previous: string) {
     const next = unpack(pair, response);
+    if (next.accessToken === next.refreshToken || next.accessToken === previous) throw new Error('Invalid Identity contract');
     if (next.refreshToken === previous) throw new Error('Identity did not rotate the refresh token');
     return next;
   },
