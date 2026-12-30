@@ -24,7 +24,9 @@ export function CreatorDashboard() {
   const [youtubeStatus, setYoutubeStatus] = useState<YouTubeStatus>();
   const [authenticationRequired, setAuthenticationRequired] = useState(false);
 
+  const preview = import.meta.env.MODE === 'clone-preview';
   useEffect(() => {
+    if (preview) return;
     void api.getYouTubeStatus()
       .then(setYoutubeStatus)
       .catch(() => setYoutubeStatus(undefined));
@@ -44,11 +46,15 @@ export function CreatorDashboard() {
   }, []);
 
   const [oauthState] = useState(() => crypto.randomUUID());
-  const oauthUrl = createYouTubeOAuthUrl(oauthState);
+  const oauthUrl = preview ? undefined : createYouTubeOAuthUrl(oauthState);
   const initials = publicRuntimeConfig.userDisplayName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
   const creatorRoute = (path: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}${path}`;
 
   const planVideo = async () => {
+    if (preview) {
+      setNotice('Offline preview. No data was sent.');
+      return;
+    }
     if (!prompt.trim()) return;
     try {
       const plan = await api.createVideoPlan(prompt);

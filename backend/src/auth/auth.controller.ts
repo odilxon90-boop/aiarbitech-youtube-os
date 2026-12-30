@@ -44,7 +44,7 @@ export class AuthController {
   ) {}
 
   login(request: FastifyRequest<{ Body: LoginInput }>) {
-    const { email, password } = request.body;
+    const { email, password } = request.body ?? {};
     if (typeof email !== 'string' || typeof password !== 'string') {
       throw new PlatformError(400, 'INVALID_LOGIN_INPUT', 'email and password are required.');
     }
@@ -69,12 +69,12 @@ export class AuthController {
   }
 
   refresh(request: FastifyRequest<{ Body: { refreshToken: string } }>) {
-    if (typeof request.body.refreshToken !== 'string') {
+    if (typeof request.body?.refreshToken !== 'string') {
       throw new PlatformError(400, 'INVALID_REFRESH_INPUT', 'refreshToken is required.');
     }
-    const claims = this.jwtService.verify(request.body.refreshToken, 'refresh');
+    const claims = this.jwtService.consumeRefresh(request.body.refreshToken);
     const identity: JwtIdentity = { id: claims.sub, email: claims.email, role: claims.role, permissions: claims.permissions };
-    const familyId = randomUUID();
+    const familyId = claims.familyId;
     return { token: this.jwtService.sign(identity, 'access', familyId), refreshToken: this.jwtService.sign(identity, 'refresh', familyId) };
   }
 

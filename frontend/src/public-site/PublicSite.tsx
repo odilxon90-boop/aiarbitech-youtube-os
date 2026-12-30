@@ -24,7 +24,7 @@ function Brand({auth=false}:{auth?:boolean}) {
   return <a className={auth?'cp-auth-brand':'cp-brand'} href={publicHref('home')}><span className="cp-logo" aria-hidden="true">{auth?'▣':'▶'}</span><span>{auth?'AI YouTuber':'Creator AI'}</span></a>;
 }
 function Language({locale,choose}:{locale:Locale;choose:(l:Locale)=>void}) {
-  return <label className="cp-language"><span aria-hidden="true">◎</span><select aria-label="Language" value={locale} onChange={e=>choose(e.target.value as Locale)}>{languages.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>;
+  return <label className="cp-language" data-locale={locale}><span aria-hidden="true">◎</span><select aria-label="Language" value={locale} onChange={e=>choose(e.target.value as Locale)}>{languages.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>;
 }
 function Dialog({title,children,close}:{title:string;children:ReactNode;close:()=>void}) {
   const ref=useRef<HTMLDialogElement>(null);

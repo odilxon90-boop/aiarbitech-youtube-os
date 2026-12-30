@@ -40,7 +40,18 @@ function parseExpiration(value: string): number {
 }
 
 export class JwtService {
-  private readonly revokedFamilies = new Set<string>();
+  // The local preview has one process. Do not share this state across deployments.
+  private readonly revokedFamilies = new Map<string, number>();
+  private readonly consumedRefresh = new Map<string, number>();
+  private nextCleanup = 0;
+
+  private prune(now: number): void {
+    if (now < this.nextCleanup) return;
+    this.nextCleanup = now + 60;
+    for (const entries of [this.revokedFamilies, this.consumedRefresh]) {
+      for (const [key, expiry] of entries) if (expiry <= now) entries.delete(key);
+    }
+  }
 
   constructor(
     private readonly secret: string,
@@ -48,7 +59,7 @@ export class JwtService {
     private readonly refreshExpiration: string,
   ) {}
 
-  sign(identity: JwtIdentity, tokenUse: TokenUse = 'access', familyId = randomUUID()): string {
+  sign(identity: JwtIdentity, tokenUse: TokenUse = 'access', familyId: string = randomUUID()): string {
     const issuedAt = Math.floor(Date.now() / 1_000);
     const claims: JwtClaims = {
       sub: identity.id,
@@ -72,7 +83,7 @@ export class JwtService {
 
     const expectedSignature = this.signature(`${encodedHeader!}.${encodedPayload!}`);
     if (
-      signature!.length !== expectedSignature.length ||
+      !/^[A-Za-z0-9_-]+$/.test(signature!) || signature!.length !== expectedSignature.length ||
       !timingSafeEqual(Buffer.from(signature!), Buffer.from(expectedSignature))
     ) this.unauthenticated();
 
@@ -82,7 +93,7 @@ export class JwtService {
       if (
         header.alg !== 'HS256' ||
         header.typ !== 'JWT' ||
-        typeof claims.sub !== 'string' ||
+        typeof claims.sub !== 'string' || !claims.sub.trim() ||
         typeof claims.email !== 'string' ||
         typeof claims.role !== 'string' ||
         !Array.isArray(claims.permissions) ||
@@ -91,11 +102,15 @@ export class JwtService {
         typeof claims.exp !== 'number' ||
         typeof claims.iat !== 'number' ||
         typeof claims.jti !== 'string' ||
-        typeof claims.familyId !== 'string' ||
+        typeof claims.familyId !== 'string' || !claims.familyId || !claims.jti ||
+        !Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp) ||
+        claims.iat > Math.floor(Date.now() / 1000) + 30 || claims.exp <= claims.iat ||
         claims.exp <= Math.floor(Date.now() / 1_000)
       ) this.unauthenticated();
       const verifiedClaims = claims as JwtClaims;
-      if (this.revokedFamilies.has(verifiedClaims.familyId)) {
+      this.prune(Math.floor(Date.now() / 1000));
+      if (this.revokedFamilies.has(verifiedClaims.familyId) ||
+          (expectedUse === 'refresh' && this.consumedRefresh.has(verifiedClaims.jti))) {
         throw new PlatformError(401, 'TOKEN_REVOKED', 'The token has been revoked.');
       }
       return verifiedClaims;
@@ -116,7 +131,15 @@ export class JwtService {
   }
 
   revoke(claims: JwtClaims): void {
-    this.revokedFamilies.add(claims.familyId);
+    const maxTtl = Math.max(parseExpiration(this.accessExpiration), parseExpiration(this.refreshExpiration));
+    this.revokedFamilies.set(claims.familyId, Math.floor(Date.now() / 1000) + maxTtl + 30);
+  }
+
+  consumeRefresh(token: string): JwtClaims {
+    // No await between verification and consumption.
+    const claims = this.verify(token, 'refresh');
+    this.consumedRefresh.set(claims.jti, claims.exp);
+    return claims;
   }
 
   private signature(value: string): string {

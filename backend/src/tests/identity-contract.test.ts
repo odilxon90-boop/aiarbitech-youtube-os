@@ -56,3 +56,9 @@ describe('Global Identity v1 offline contract', () => {
     expect(() => api.readCurrentUser({ meta, data }, 'other')).toThrow('subject mismatch');
   });
 });
+
+it('requires separate credentials on login and refresh', () => {
+  expect(() => api.readLogin({ meta, data: { ...login.data, accessToken: pair.refreshToken } })).toThrow();
+  expect(() => api.readRefresh({ meta, data: { ...pair, accessToken: pair.refreshToken } }, 'previous')).toThrow();
+  expect(() => api.readRefresh({ meta, data: pair }, pair.accessToken)).toThrow();
+});

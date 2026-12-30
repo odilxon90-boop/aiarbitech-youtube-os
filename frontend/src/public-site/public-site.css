@@ -162,3 +162,18 @@
 @media(max-width:800px){.cp-site .cp-header{top:12px;height:58px;padding:6px 10px 6px 13px;gap:8px}.cp-menu{display:grid}.cp-nav{display:none;position:absolute;top:67px;left:0;right:0;background:var(--cp-bg);border:1px solid var(--cp-line);border-radius:22px;padding:15px;box-shadow:0 20px 40px #0003}.cp-nav.open{display:grid}.cp-nav button{text-align:left;color:var(--cp-ink);font-size:13px}.cp-nav button.cp-active{background:#e6c94136;color:var(--cp-ink)}.cp-sign{padding:9px 13px;font-size:10px}.cp-header-tools{gap:5px}.cp-feature-grid{grid-template-columns:1fr 1fr}.cp-section{padding:85px 20px}.cp-cap-card{min-height:300px;padding:23px}.cp-faq-grid{grid-template-columns:1fr}.cp-footer-grid{grid-template-columns:1fr 1fr}.cp-hero{min-height:760px;padding:120px 18px 55px}.cp-hero h1{margin:32px 0 20px}.cp-hero p{margin:36px auto 52px}.cp-auth-header{padding:18px 20px}}
 @media(max-width:520px){.cp-brand{font-size:18px;gap:6px}.cp-logo{width:21px;height:21px;font-size:10px}.cp-header-tools .cp-language{display:none}.cp-theme,.cp-menu{width:32px;height:32px}.cp-hero{min-height:690px;padding-top:110px}.cp-hero h1{font-size:clamp(43px,13vw,65px)}.cp-rotating{font-size:clamp(28px,8.7vw,45px);min-height:2em;display:flex;align-items:center;justify-content:center;margin:10px 0}.cp-pill{font-size:9px;letter-spacing:.15em}.cp-hero p{font-size:15px;margin:25px auto 36px}.cp-cap-grid,.cp-feature-grid,.cp-pricing-grid{grid-template-columns:1fr}.cp-steps{grid-template-columns:1fr 1fr}.cp-steps article{padding:20px 12px;min-height:218px}.cp-section{padding:65px 16px}.cp-heading{margin-bottom:32px}.cp-heading h2{font-size:48px}.cp-heading p{font-size:15px}.cp-footer{padding:43px 20px 23px}.cp-footer-grid{gap:25px 16px}.cp-footer-grid>div:first-child{grid-column:1/-1}.cp-copyright{display:block}.cp-copyright div{margin-top:10px}.cp-auth-card{padding:24px}.cp-auth-main{padding:8px 16px 30px}.cp-auth-header .cp-language select{width:85px}.cp-start{padding:85px 18px}.cp-start h2{font-size:53px}.cp-start-actions{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.cp-rotating,.cp-marquee-inner,.cp-float{animation:none}.cp-feature-card{transition:none}html{scroll-behavior:auto}}
+
+/* Keep the native picker available in narrow headers. */
+@media(max-width:520px){
+  .cp-header-tools .cp-language{display:grid;position:relative;place-items:center;width:36px;height:34px;padding:0}
+  .cp-header-tools .cp-language::before{content:attr(data-locale);text-transform:uppercase;font-weight:700}
+  .cp-header-tools .cp-language span{display:none}
+  .cp-header-tools .cp-language select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+  .cp-header-tools .cp-language:focus-within{outline:2px solid currentColor}
+  .cp-header-tools .cp-sign{padding-inline:8px;white-space:nowrap}
+}
+@media(max-width:380px){
+  .cp-site .cp-header{width:calc(100% - 12px);padding-inline:6px;gap:4px}
+  .cp-header-tools{gap:3px}
+  .cp-site .cp-brand{font-size:16px}
+}
